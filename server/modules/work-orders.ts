@@ -97,6 +97,11 @@ export function workOrders(app: Express, db: DB) {
       site(c, w.site_id);
       return {
         ...w,
+        purchases: rows(
+          db,
+          "SELECT p.id,p.status,s.name AS supplier FROM purchase_requests p JOIN suppliers s ON s.id=p.supplier_id WHERE p.work_order_id=? ORDER BY p.created_at,p.id",
+          w.id,
+        ),
         checklist: rows(
           db,
           "SELECT * FROM checklist_items WHERE work_order_id=? ORDER BY id",

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { PurchaseEditor } from "./PurchaseEditor";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
   Panel,
@@ -18,8 +20,8 @@ export function Purchasing({
   user: RecordData;
 }) {
   const r = useResource<RecordData[]>(`/sites/${siteId}/purchases`),
-    parts = useResource<RecordData[]>(`/sites/${siteId}/parts`),
-    suppliers = useResource<RecordData[]>("/suppliers");
+    parts = useResource<RecordData[]>(`/sites/${siteId}/parts`);
+  const [editing, setEditing] = useState<string | null>(null);
   const canManage = ["admin", "manager"].includes(user.role);
   return (
     <>
@@ -29,11 +31,42 @@ export function Purchasing({
             <>
               <Empty items={r.data} />
               {r.data.map((p) => (
-                <article key={p.id}>
+                <article key={p.id} id={`purchase-${p.id}`}>
                   <h3>
                     {p.supplier} <Badge value={p.status} />
                   </h3>
                   <p>Requested by {p.requester}</p>
+                  {p.work_order_id && (
+                    <p>
+                      Supports{" "}
+                      <a href={`#work-order/${p.work_order_id}`}>
+                        {p.work_title}
+                      </a>{" "}
+                      · {p.work_status}
+                    </p>
+                  )}
+                  {canManage &&
+                    p.status === "draft" &&
+                    (editing === p.id ? (
+                      <PurchaseEditor
+                        key={p.id}
+                        siteId={siteId}
+                        purchase={p}
+                        onSaved={() => {
+                          setEditing(null);
+                          r.reload();
+                        }}
+                        onCancel={() => setEditing(null)}
+                      />
+                    ) : (
+                      <button onClick={() => setEditing(p.id)}>
+                        Edit purchase draft
+                      </button>
+                    ))}
+                  <p>
+                    Receipts increase available stock; they do not reserve
+                    materials for work.
+                  </p>
                   <table>
                     <thead>
                       <tr>
@@ -134,51 +167,7 @@ export function Purchasing({
       </Panel>
       {canManage && (
         <Panel title="Request parts">
-          <Form
-            label="Create purchase draft"
-            onSave={async (f) => {
-              await api(`/sites/${siteId}/purchases`, "POST", {
-                supplierId: str(f, "supplierId"),
-                lines: [
-                  {
-                    partId: str(f, "partId"),
-                    quantity: num(f, "quantity"),
-                    unitCost: num(f, "unitCost"),
-                  },
-                ],
-              });
-              r.reload();
-            }}
-          >
-            <Select label="Supplier" name="supplierId">
-              {suppliers.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-            <Select label="Part to purchase" name="partId">
-              {parts.data?.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-            <Field
-              label="Order quantity"
-              name="quantity"
-              type="number"
-              min="1"
-              value={10}
-            />
-            <Field
-              label="Agreed unit cost (minor currency units)"
-              name="unitCost"
-              type="number"
-              min="0"
-              value={1000}
-            />
-          </Form>
+          <PurchaseEditor key={siteId} siteId={siteId} onSaved={r.reload} />
         </Panel>
       )}
     </>

@@ -63,6 +63,15 @@ function WorkContent({
         <a href={`#asset/${w.asset_id}`}>{w.asset}</a>
         <p>{w.completion_note}</p>
       </Panel>
+      <Panel title="Purchasing support">
+        <Empty items={w.purchases || []} />
+        {w.purchases?.map((p: RecordData) => (
+          <p key={p.id}>
+            {p.supplier} · <Badge value={p.status} />
+          </p>
+        ))}
+        <a href="#purchases">Manage site purchases</a>
+      </Panel>
       <Panel title="Checklist">
         {w.checklist.map((item: RecordData) => (
           <div className="check" key={item.id}>

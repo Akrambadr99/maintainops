@@ -5,22 +5,31 @@ export function RecordPicker({
   kind = "assets",
   name = "assetId",
   label = "Asset",
+  required = true,
+  includeUnassigned = false,
+  initialRecord = null,
+  onChange,
 }: {
   siteId: string;
   kind?: "assets" | "work-orders";
   name?: string;
   label?: string;
+  required?: boolean;
+  includeUnassigned?: boolean;
+  initialRecord?: RecordData | null;
+  onChange?: (record: RecordData | null) => void;
 }) {
   const [q, setQ] = useState(""),
     [page, setPage] = useState(1),
-    [selected, setSelected] = useState<RecordData | null>(null);
+    [selected, setSelected] = useState<RecordData | null>(initialRecord);
   const r = useResource<{ items: RecordData[]; total: number }>(
     `/sites/${siteId}/${kind}?limit=25&page=${page}&q=${encodeURIComponent(q)}`,
   );
   const eligible = (r.data?.items || []).filter((row) =>
     kind === "assets"
       ? row.status !== "retired"
-      : row.assignee_id && !["completed", "cancelled"].includes(row.status),
+      : (includeUnassigned || row.assignee_id) &&
+        !["completed", "cancelled"].includes(row.status),
   );
   const options =
     selected && !eligible.some((row) => row.id === selected.id)
@@ -43,20 +52,21 @@ export function RecordPicker({
         {label}
         <select
           name={name}
-          required
+          required={required}
           value={selected?.id || ""}
-          onChange={(e) =>
-            setSelected(
-              options.find((row) => row.id === e.target.value) || null,
-            )
-          }
+          onChange={(e) => {
+            const next =
+              options.find((row) => row.id === e.target.value) || null;
+            setSelected(next);
+            onChange?.(next);
+          }}
         >
           <option value="">Choose {label.toLowerCase()}</option>
           {options.map((row) => (
             <option key={row.id} value={row.id}>
               {kind === "assets"
                 ? `${row.tag} — ${row.name}`
-                : `${row.title} — ${row.assignee}`}
+                : `${row.title} — ${row.assignee || "Unassigned"}`}
             </option>
           ))}
         </select>

@@ -111,7 +111,9 @@ test("purchase request passes independent review and partial receiving", async (
   await page.getByRole("button", { name: "Record decision" }).click();
   await page.getByLabel("Receipt quantity").fill("2");
   await page.getByRole("button", { name: "Receive stock" }).click();
-  await expect(page.getByLabel("Purchase line")).toContainText("2 outstanding");
+  await expect(
+    page.getByRole("combobox", { name: "Purchase line", exact: true }),
+  ).toContainText("2 outstanding");
   await page.getByLabel("Receipt quantity").fill("2");
   await page.getByRole("button", { name: "Receive stock" }).click();
   await expect(page.getByText("received", { exact: true })).toBeVisible();
