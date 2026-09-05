@@ -89,7 +89,11 @@ export function createApp(db: DB) {
             .join("; "),
         });
       if (error instanceof Problem)
-        return res.status(error.status).json({ error: error.message });
+        return res.status(error.status).json({
+          error: error.message,
+          code: error.code,
+          details: error.details,
+        });
       if (error.code?.startsWith("SQLITE_CONSTRAINT"))
         return res
           .status(409)

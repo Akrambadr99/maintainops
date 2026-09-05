@@ -13,6 +13,8 @@ export class Problem extends Error {
   constructor(
     public status: number,
     message: string,
+    public code = "REQUEST_FAILED",
+    public details: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -59,7 +61,12 @@ export function editable(c: Context, order: Row) {
 }
 export function version(row: Row, expected: number) {
   if (row.version !== expected)
-    throw new Problem(409, "This record changed. Refresh and try again.");
+    throw new Problem(
+      409,
+      "This record changed. Refresh and try again.",
+      "STALE_VERSION",
+      { currentVersion: row.version },
+    );
 }
 export function audit(
   c: Context,
