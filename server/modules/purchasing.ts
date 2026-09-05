@@ -37,13 +37,9 @@ export function purchasing(app: Express, db: DB) {
         })
         .parse(r.body);
       const sid = id();
-      db.prepare("INSERT INTO suppliers VALUES (?,?,?,?,?)").run(
-        sid,
-        c.user.org_id,
-        b.name,
-        b.email,
-        b.leadDays,
-      );
+      db.prepare(
+        "INSERT INTO suppliers(id,org_id,name,email,lead_days) VALUES (?,?,?,?,?)",
+      ).run(sid, c.user.org_id, b.name, b.email, b.leadDays);
       return { id: sid };
     }),
   );
@@ -60,6 +56,16 @@ export function purchasing(app: Express, db: DB) {
         lines: rows(
           db,
           "SELECT l.*,pt.name AS part FROM purchase_lines l JOIN parts pt ON pt.id=l.part_id WHERE request_id=? ORDER BY l.position,l.id",
+          p.id,
+        ),
+        receipts: rows(
+          db,
+          "SELECT r.*,u.name AS actor,pt.name AS part FROM receipts r JOIN purchase_lines l ON l.id=r.line_id JOIN parts pt ON pt.id=l.part_id JOIN users u ON u.id=r.actor_id WHERE l.request_id=? ORDER BY r.created_at,r.id",
+          p.id,
+        ),
+        returns: rows(
+          db,
+          "SELECT r.*,u.name AS actor,pt.name AS part FROM purchase_returns r JOIN purchase_lines l ON l.id=r.line_id JOIN parts pt ON pt.id=l.part_id JOIN users u ON u.id=r.actor_id WHERE l.request_id=? ORDER BY r.created_at,r.id",
           p.id,
         ),
         approvals: rows(

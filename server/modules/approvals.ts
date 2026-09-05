@@ -33,6 +33,14 @@ export function approvals(app: Express, db: DB) {
         site(c, p.site_id);
         version(p, b.version);
         if (b.decision === "submitted") {
+          if (
+            !one(db, "SELECT active FROM suppliers WHERE id=?", p.supplier_id)
+              .active
+          )
+            throw new Problem(
+              409,
+              "Choose an active supplier before submitting this draft",
+            );
           if (p.status !== "draft")
             throw new Problem(409, "Only drafts can be submitted");
         } else {

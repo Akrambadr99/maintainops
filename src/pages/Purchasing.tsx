@@ -73,7 +73,7 @@ export function Purchasing({
                         <tr>
                           <th>Part</th>
                           <th>Ordered</th>
-                          <th>Received</th>
+                          <th>Net received</th>
                           <th>Unit cost</th>
                         </tr>
                       </thead>
@@ -88,6 +88,61 @@ export function Purchasing({
                         ))}
                       </tbody>
                     </table>
+                    <details>
+                      <summary>Receipt and return history</summary>
+                      {p.receipts?.map((e: RecordData) => (
+                        <p key={e.id}>
+                          {e.created_at} / {e.actor}: received {e.quantity}{" "}
+                          {e.part}
+                        </p>
+                      ))}
+                      {p.returns?.map((e: RecordData) => (
+                        <p key={e.id}>
+                          {e.created_at} / {e.actor}: returned {e.quantity}{" "}
+                          {e.part} for replacement. {e.reason}
+                        </p>
+                      ))}
+                    </details>
+                    {canManage &&
+                      ["approved", "received"].includes(p.status) &&
+                      p.lines.some((l: RecordData) => l.received > 0) && (
+                        <Form
+                          key={`return/${p.version}`}
+                          label="Return for replacement"
+                          onSave={(f) =>
+                            api(`/purchases/${p.id}/return`, "POST", {
+                              lineId: str(f, "lineId"),
+                              quantity: num(f, "quantity"),
+                              reason: str(f, "reason"),
+                              version: p.version,
+                            })
+                          }
+                        >
+                          <p>
+                            Net received excludes returns. Returning stock
+                            reopens this approved order for replacement, without
+                            changing the ordered quantity. Reserved stock must
+                            be released first. Refunds are not recorded.
+                          </p>
+                          <Select label="Return line" name="lineId">
+                            {p.lines
+                              .filter((l: RecordData) => l.received > 0)
+                              .map((l: RecordData) => (
+                                <option key={l.id} value={l.id}>
+                                  {l.part} ({l.received} retained)
+                                </option>
+                              ))}
+                          </Select>
+                          <Field
+                            label="Return quantity"
+                            name="quantity"
+                            type="number"
+                            min="1"
+                            value={1}
+                          />
+                          <Field label="Return reason" name="reason" />
+                        </Form>
+                      )}
                     {p.approvals.map((a: RecordData) => (
                       <p key={a.id}>
                         {a.actor}: {a.decision} — {a.note}

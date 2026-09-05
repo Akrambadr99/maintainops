@@ -156,14 +156,18 @@ export function seed(db: DB, password: string) {
           "2026-09-01",
         );
     }
-    db.prepare("INSERT INTO suppliers VALUES (?,?,?,?,?)").run(
+    db.prepare(
+      "INSERT INTO suppliers(id,org_id,name,email,lead_days) VALUES (?,?,?,?,?)",
+    ).run(
       "supplier1",
       "northstar",
       "Precision Industrial Supply",
       "orders@precision.example",
       5,
     );
-    db.prepare("INSERT INTO suppliers VALUES (?,?,?,?,?)").run(
+    db.prepare(
+      "INSERT INTO suppliers(id,org_id,name,email,lead_days) VALUES (?,?,?,?,?)",
+    ).run(
       "supplier2",
       "northstar",
       "Atlas Mechanical Parts",

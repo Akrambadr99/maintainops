@@ -29,12 +29,17 @@ export function writePurchaseLines(
   requestId: string,
   b: z.infer<typeof purchaseInput>,
 ) {
-  one(
+  const supplier = one(
     c.db,
-    "SELECT id FROM suppliers WHERE id=? AND org_id=?",
+    "SELECT id,active FROM suppliers WHERE id=? AND org_id=?",
     b.supplierId,
     c.user.org_id,
   );
+  if (!supplier.active)
+    throw new Problem(
+      409,
+      "Choose an active supplier for new purchasing needs",
+    );
   if (b.workOrderId) {
     const w = one(
       c.db,

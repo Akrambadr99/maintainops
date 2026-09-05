@@ -82,6 +82,15 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await page.getByLabel("Supplier name").fill("Depot supplies");
   await page.getByLabel("Order email").fill("supplies@example.test");
   await saved(page, "Create supplier");
+  await page
+    .getByRole("button", { name: "Edit Depot supplies", exact: true })
+    .click();
+  await page.getByLabel("Standard lead days").fill("3");
+  await page
+    .getByRole("button", { name: "Save supplier", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
   await navigate(page, "Work orders");
   await expect(page.getByText("0 work orders", { exact: true })).toBeVisible();
   await page.getByLabel("Title", { exact: true }).fill("Commission pump");
@@ -184,6 +193,33 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await expect(
     page.getByRole("combobox", { name: "Purchase line", exact: true }),
   ).not.toContainText("Depot seal");
+  await page
+    .getByRole("combobox", { name: "Return line", exact: true })
+    .selectOption({ label: "Depot seal (2 retained)" });
+  await page
+    .getByLabel("Return reason", { exact: true })
+    .fill("Seal damaged in transit, replacement agreed");
+  await page
+    .getByRole("button", { name: "Return for replacement", exact: true })
+    .click();
+  await expect(
+    page.getByRole("combobox", { name: "Purchase line", exact: true }),
+  ).toContainText("Depot seal (1 outstanding)");
+  await page
+    .getByRole("combobox", { name: "Purchase line", exact: true })
+    .selectOption({ label: "Depot seal (1 outstanding)" });
+  await page.getByLabel("Receipt quantity").fill("1");
+  await page
+    .getByRole("button", { name: "Receive stock", exact: true })
+    .click();
+  await expect(
+    page.getByRole("combobox", { name: "Purchase line", exact: true }),
+  ).not.toContainText("Depot seal");
+  await page.getByText("Receipt and return history", { exact: true }).click();
+  await expect(
+    page.getByText(/returned 1 Depot seal for replacement/),
+  ).toBeVisible();
+
   await page.goto(workUrl);
   await expect(
     page

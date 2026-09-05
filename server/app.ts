@@ -11,6 +11,8 @@ import { workOrders } from "./modules/work-orders";
 import { transitions } from "./modules/transitions";
 import { teamManagement } from "./modules/team-management";
 import { stockControl } from "./modules/stock-control";
+import { supplierManagement } from "./modules/supplier-management";
+import { purchaseReturns } from "./modules/purchase-returns";
 import { execution } from "./modules/execution";
 import { checklists } from "./modules/checklists";
 import { assignments } from "./modules/assignments";
@@ -60,6 +62,8 @@ export function createApp(db: DB) {
     workOrders,
     transitions,
     execution,
+    supplierManagement,
+    purchaseReturns,
     stockControl,
     teamManagement,
     checklists,

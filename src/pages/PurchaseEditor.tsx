@@ -58,7 +58,9 @@ export function PurchaseEditor({
             purchase ? "PATCH" : "POST",
             {
               ...draft.values,
-              supplierId: draft.values.supplierId || suppliers.data?.[0]?.id,
+              supplierId:
+                draft.values.supplierId ||
+                suppliers.data?.find((s) => s.active !== 0)?.id,
               workOrderId: draft.values.workOrderId || null,
               version: draft.baseVersion,
               lines: draft.values.lines.map((l) => ({
@@ -94,16 +96,25 @@ export function PurchaseEditor({
             Supplier
             <select
               required
-              value={draft.values.supplierId || suppliers.data?.[0]?.id || ""}
+              value={
+                draft.values.supplierId ||
+                suppliers.data?.find((s) => s.active !== 0)?.id ||
+                ""
+              }
               onChange={(e) =>
                 draft.update((v) => ({ ...v, supplierId: e.target.value }))
               }
             >
-              {suppliers.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
+              {suppliers.data
+                ?.filter(
+                  (s) => s.active !== 0 || s.id === draft.values.supplierId,
+                )
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                    {s.active === 0 ? " (archived - choose another)" : ""}
+                  </option>
+                ))}
             </select>
           </label>
         </State>
