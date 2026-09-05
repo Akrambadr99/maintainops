@@ -1,22 +1,32 @@
-# Verification record
+# Verification and reproduction
 
-This document records checks, not platform acceptance or deployment certification.
+This document describes the current suite and evidence boundaries, not deployment certification or platform acceptance.
 
-## Local checkpoints
+## Reproduce on a clean checkout
 
-- Migrations applied from empty database and repeated successfully.
-- `npm run typecheck`: passed at the integrated baseline checkpoints.
-- `npm run lint`: passed.
-- `npm test`: 22 tests across 9 files passed, including real authenticated HTTP requests, tenant/site boundaries, work/stock atomicity, independent purchasing approval, receipt replay, recurring generation, booking overlaps, historical readings, incident gating, CSV rollback, saved-view ownership, new-site setup, restart persistence, backup integrity and forced late transaction rollback.
-- `npm run build`: passed; built assets are served by the browser test harness.
-- `npm run test:browser`: 9 Chromium journeys passed on Windows, including all-module rendering, mobile width, cross-site deep links, a relationship picker beyond 100 assets and read-error/keyboard recovery.
-- `npm run format:check`: passed.
-- `npm audit`: no known vulnerabilities reported at dependency installation and lockfile refresh.
+Use Node 20.19.5 or 24.16.0, then run:
 
-## Evidence boundaries
+```sh
+npm ci
+npm run check
+npm exec playwright -- install chromium --only-shell
+npm run test:browser
+npm run format:check
+```
 
-Browser failures were investigated rather than treated as acceptance evidence. The initial runtime was absent and was installed. Real issues found during implementation included optional selects rejecting valid empty values, lifecycle selection retaining an inappropriate option after a transition, stale search display, and skip-link hash navigation. Those issues were corrected before baseline handoff. No defects were intentionally planted.
+`check` invokes TypeScript, ESLint, Vitest directly and the production build. The browser harness serves that build against a freshly migrated on-disk SQLite database. The suite does not need private credentials or external application services. Installing dependencies/browser binaries requires the usual package downloads.
 
-The tests use synthetic data and real SQLite persistence. One browser recovery test intentionally injects a failed read; production APIs are not mocked. Browser screenshots are diagnostics under ignored `test-results/`. The local database, environment values and generated output are excluded from Git.
+## Current test inventory
 
-GitHub CI is configured for Ubuntu on Node 20.19.5 and 24.16.0. Its final status must be obtained from the actual run. The supported Node 22 range is not a separate CI job. Load testing, security review, production deployment, external Minerva screening and human approval are not claimed.
+- **57 API/business/React tests across 23 files.** Real authenticated HTTP requests validate organization/site boundaries, migration/restart/backup persistence, work/stock atomicity, reservations and requirements, physical reconciliation and transfer conservation, purchase approval/returns/replacement, supplier history, procedure snapshots, booking availability/revisions, incident recovery, meter thresholds, labor/valuation/reporting, CSV rollback, activity paging and revoked-site privacy. Controlled React fixtures exercise failed saves, asynchronous ordering, draft conflicts, record identity, selection and pending forms.
+- **13 Chromium journeys.** Critical baseline operations; complete setup-to-maintenance at a new site; procurement with returns/replacement; scheduling, procedure changes, incident recovery, meter follow-up, structured inspections and audit links; active-session access revocation; physical count/transfer ledger reconciliation; mobile rendering; a picker beyond 100 assets; keyboard and failed-read recovery.
+- **Explicit growing-data scenario:** cursor pages traverse 155 events sharing a timestamp while a newer event arrives, without duplicates or losing the original set. This and the asset-picker scenario are not production load certification.
+- Additive migrations are applied twice in every API fixture. Invalid data, stale revisions and injected late SQLite failures exercise rollback. Historical values are not fabricated to satisfy metrics.
+
+## Confirmed checkpoints
+
+Implementation milestones have passed typecheck, lint, production builds and their relevant tests before commit. The most recent full pre-handoff check passed 56 tests and all 13 browser journeys; an additional focused audit-privacy test then passed, bringing the suite to 57. Formatting passed after final normalization. Final clean-checkout verification and current-head GitHub CI are delivery gates recorded in the handoff.
+
+Ubuntu CI covers Node 20.19.5 and 24.16.0. The declared Node 22 engine range is not a separate CI job. Check the actual current commit's run rather than inferring success from older runs.
+
+No external penetration test, accessibility certification, production-load test, production deployment, benchmark difficulty evaluation or human approval is claimed. Synthetic accounts/dates are development fixtures. Database files, environment values, screenshots, traces, build output and dependency caches are excluded from Git.

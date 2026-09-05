@@ -1,60 +1,69 @@
-# Implemented baseline
+# Implemented capabilities and limits
 
-## Identity and scope
+MaintainOps is a persisted, production-oriented maintenance application for a modest single-host deployment. These are implemented behaviors, not a claim of enterprise certification or external platform acceptance.
 
-Organizations are hard tenant boundaries. Administrators can see their organization's sites. Managers, technicians, and viewers require explicit site membership. Every domain endpoint validates site scope before returning or mutating records. Administration creates users, site memberships, teams, team membership, and locations. Users cannot change their own access; open assignments must be reassigned before a technician is disabled or made a viewer. Changing a user's access invalidates their sessions.
+## Identity and configuration
 
-Passwords use salted scrypt hashes; random session tokens are stored as SHA-256 hashes with eight-hour expiration. Cookies are HttpOnly and SameSite=Strict, and Secure in production mode. Write requests require the configured exact Origin. Login attempts are rate-limited in the process. No browser role selector can impersonate another user.
+Organizations are tenant boundaries. Administrators oversee their organization; managers, technicians and viewers require explicit site membership. Permissions are enforced in the backend. Administrators create sites and users and revise roles, active state and site memberships. Managers maintain their sites' locations and teams, including team names and membership. Administrators cannot change their own access. Removing assignment eligibility requires reassigning open work first; removing site access also removes obsolete team memberships and expires existing sessions. Historical actors remain intact. Team removal alone does not remove site access or change work ownership.
 
-| Role | Baseline authority |
+| Role | Authority |
 | --- | --- |
-| Administrator | Organization-wide reads, site configuration, user administration, all maintenance and purchasing actions |
-| Manager | Authorized-site maintenance, assignment, scheduling, inventory, purchasing and field operations |
-| Technician | Authorized-site reads and field reports; checklist, reservation and lifecycle changes only on their assigned work; comments |
-| Viewer | Authorized-site read access and personal saved views/notification read state |
+| Administrator | Organization-wide visibility, sites/users/access, and operational management |
+| Manager | Authorized-site assets, work planning, assignment, scheduling, inventory, procurement, procedures, field operations and teams |
+| Technician | Site reads and field reports; execution, labor and reservations on their assigned open work; comments |
+| Viewer | Site reads, personal saved views and accessible notification read state |
 
-Independent purchase approval applies to administrators too. An administrator cannot approve their own request.
+Passwords use salted scrypt. Session tokens are random, stored as hashes, and expire after eight hours. Cookies are HttpOnly and SameSite=Strict; production mode requires Secure cookies. Writes require the configured exact Origin. The in-process limiter counts failed authentication; successful shared-network sign-ins do not exhaust that allowance.
 
-## Equipment and work
+## Equipment and execution
 
-Assets have site, location, tag, category, status, serial, warranty date and revision. Asset inventory supports server-side search and pagination. Asset details display persistent maintenance history and allow guarded metadata updates. Retired assets cannot receive new work or preventive plans.
+Asset inventory supports server search and pagination. Register equipment at site-local locations, edit metadata with revision checks, retain drafts through failed/conflicting saves, and review related work, incidents and maintenance history. Retirement requires no open work, active plan or unresolved incident. Retired equipment cannot receive new work, plans, resumed plans or inspections.
 
-Work orders contain equipment, priority, due date, estimated hours, description, assignee and a checklist. Lifecycle transitions are open → in progress, in progress → blocked/completed, blocked → in progress; cancellation is available before completion. Completion requires all mandatory checks plus a maintenance note. Closed work cannot be changed by execution endpoints. Comments remain available on closed work.
+Managers edit work planning fields while asset identity remains fixed. Assignment requires active eligible site membership. Work moves from open to in progress, can be blocked/resumed, and can be cancelled before completion. Completion requires checklist evidence and a maintenance note. Comments remain available after closure.
 
-Assignment, checklist and lifecycle writes use revisions to reject stale updates. Assignment requires an eligible, active user at the same site. Existing bookings must be removed before reassignment. Closing work removes its bookings. Booking intervals are UTC instants, positive, at most twelve hours, and cannot overlap another booking for the same technician across sites. The UI displays device-local times explicitly.
+Material planning distinguishes required, reserved, available and consumed quantities. Explicit requirements gate completion; legacy work without requirements retains direct reservations. Reservation changes use revisions. Cancellation releases stock; completion consumes it exactly once in the transaction that records status and asset history. Closed work cannot accept new execution entries.
+
+Assigned technicians/managers record actual minutes with retry-safe submission keys. Managers void mistakes with a reason rather than delete evidence. Estimates, appointments and actual labor remain separate. Parts catalog values are captured when consumed; earlier unvalued movements remain unknown. No labor rates or total maintenance cost are inferred.
 
 ## Materials and procurement
 
-Parts track integer on-hand stock, reorder threshold and unit cost in minor units. The ledger records opening stock, adjustments, receiving and consumption. Available stock subtracts active reservations. Adjustments cannot consume stock already promised to work. Reservations are site-local and cannot oversell. Cancellation releases them; completion consumes them within the same database transaction as history and status.
+Parts have site-local SKUs, integer stock, reorder thresholds and catalog values in minor currency units. Inventory supports search, sort, pagination and a stable selected-part detail. Physical counts retain before/count/variance, reason and actor, including zero variance. Intervening stock movement invalidates a count snapshot even if the quantity later returns to the same value. Counts below reserved stock require reservation reconciliation.
 
-Suppliers belong to an organization. Purchase requests support itemized lines through the API and a single-line creation form in the UI. Drafts are submitted for one independent approval decision. Approved requests accept partial receipts up to outstanding quantity; each receipt changes stock and the ledger atomically. Final receipt closes the request. Revisions reject duplicate/stale receipt submissions. Rejected requests remain immutable evidence; replacement requests can be created.
+Completed direct transfers conserve stock between distinct accessible sites with matching SKUs and shared transfer references in both ledgers. The operator confirms interchangeability and physical completion. Transfers protect reservations and have retry keys. Stock in transit, transfer approval and part substitution are not implied.
 
-## Planned and field operations
+Supplier editing preserves before/after contact and lead-time evidence. Archived suppliers cannot be used for new purchasing needs; submitted commitments can finish. Requests support editable multi-line drafts, ordered line identity and optional links to supported work. Draft changes are atomic and revision-checked. A different manager or administrator must approve. Submitted/rejected requests remain immutable; rejected needs can be re-entered as a new request.
 
-Preventive plans use an explicit day interval and UTC calendar due date. A manager generates occurrences through a chosen date, at most 100 occurrences per action. Generation is atomic and replay-safe. This is operator-triggered planning, not an unattended scheduler daemon.
+Partial receipts increase stock without reserving it. Returns for replacement remove only available stock and cannot exceed retained receipts; receipt and return histories remain intact. Net received quantity decreases and the approved order reopens for replacement. Ordered quantities do not change. The retained receipt column is net of returns; historical receipts represent gross flow. Refunds, credit notes and invoices are outside scope.
 
-Inspections record pass/fail and notes; failure creates linked high-priority corrective work. Incident reports create linked corrective work, and managers can resolve an incident only after that work is complete. Meters represent cumulative operating hours. Backdated readings must fit both preceding and following readings; duplicate timestamps and future readings are rejected. Meter resets and alternative units are outside this baseline.
+## Planning and field operations
 
-## Collaboration and information
+Reusable ordered procedures have revisions. Preventive generation snapshots the current procedure into work; later changes affect future occurrences only. Plans use day intervals and explicit UTC due dates. Generation is operator-triggered, capped at 100 occurrences per action, and unique per plan/date. Managers can edit/pause/resume plans with revision checks.
 
-Comments notify the assigned technician when posted by someone else. Assignment generates an inbox item. Personal notification read state is persisted. Operational mutations write actor/entity audit evidence. The audit and inbox show the most recent 200 events, explicitly a bounded recent-history view, not an archival discovery system.
+Managers record technician unavailability, schedule assigned work, reschedule with stable booking identity, and cancel appointments. Site access and overlap checks include other sites and unavailability. Adjacent bookings are allowed. Booking duration is positive and at most twelve hours. Work closure clears active bookings; due-date edits do not move appointments. The UI labels device-local appointment input; stored instants are UTC. Working-hour calendars and automatic dispatch are future additions.
 
-Reports derive status counts, overdue work, open estimated workload, low available stock and consumed parts directly from persisted state. Overdue dates use the database's UTC date. Reports are descriptive, not financial ledgers or uptime guarantees.
+Quick inspections remain available. Procedure inspections capture every pass/fail finding, failed-item evidence, actor and immutable procedure snapshot. Any failure creates one linked corrective order; work details display its originating evidence. Retry keys prevent duplicate inspections/work after response loss. A later procedure revision requires explicit review before an in-progress inspection is submitted.
 
-Saved views persist a user's asset/work-order search and work-order status filters, reusable at their current site. CSV export includes the selected site's complete asset inventory. CSV import is create-only, accepts the documented six columns and at most 500 rows, supports quoted fields, and rolls the entire batch back on any invalid/duplicate row. Formula-leading exports are escaped for spreadsheet safety; such values should be reviewed before round-trip import.
+Incidents retain investigation notes and all corrective-work links. Cancelled corrective work can be replaced; ownership follows current work assignment. Work completion never resolves the incident automatically. Managers separately record resolution after corrective work completes; resolution authorship and history persist.
 
-## Boundaries and limitations
+Meters represent cumulative operating hours. Historical readings must fit surrounding readings, and future/duplicate times are rejected. Managers may configure explicit one-time thresholds. The first new qualifying reading creates and links work transactionally; later readings or disable/re-enable do not duplicate it. Configuration does not retrospectively trigger old readings. No rule means no automatic work. Resets and alternative units are outside scope.
 
-This is a functioning small-deployment baseline, not an assertion of enterprise production readiness. It has not undergone external penetration testing, load certification, independent accessibility certification, disaster-recovery exercises, or Minerva acceptance.
+## History and reporting
 
-- SQLite and synchronous domain transactions target a single-host deployment. Distributed writes, shared network database files, HA/failover and high-volume capacity have not been validated.
-- No SSO/MFA, self-service password recovery, email delivery, attachments, offline sync, service-worker queue, webhooks, accounting integrations or external secrets manager.
-- Site access is additive in the UI. Organization-level roles are the permission model; per-team policy and site-membership revocation workflows are future capabilities.
-- Asset and work-order selectors search/page through the full authorized dataset. Other compact directories use unpaginated responses and are intended for modest site/catalog sizes. Inbox/audit have the recent-history bound above.
-- Pricing is one local operational currency convention using integer minor units. There are no tax, multi-currency, vendor invoice, supplier-return or general-ledger features.
-- Procurement has one independent approval step. Policy-dependent multi-stage approvals, editable submitted requests and purchase returns are outside scope.
-- Browser/API boundary records use flexible row types in several modules; runtime Zod validation protects writes, but the application does not yet use generated end-to-end DTO contracts.
-- The baseline includes explicit load, error, retry and empty states, native keyboard controls, visible focus and textual status. It is not a WCAG certification.
-- The local seed is synthetic and deliberately reusable. Do not expose seeded accounts or synthetic operational dates as live production records.
+Comments notify another assigned technician; assignments create notifications. Inbox reads and read-state mutations recheck current site access. Inaccessible historical notifications remain stored but are hidden after revocation. The inbox supports unread filtering. Inbox/audit UI uses timestamp/id cursor pages of 50; Refresh latest returns to the newest page. Existing API consumers may request the bounded recent-array response. Audit filters, before/after evidence and record links support investigation.
 
-The separate backlog describes additions beyond these commitments. It is not a list of intentionally planted defects.
+Current work counts, overdue work, low-stock attention and estimated workload are live snapshots. Overdue means unfinished work due before today's date at the site's configured timezone. Activity filters use inclusive UTC calendar dates for completed work, recorded labor excluding voids, consumed quantities and captured parts valuation. Voids are corrections to the current view of historical activity, not an immutable period close. Reports do not infer downtime, taxes, invoices, labor costs or uptime.
+
+Personal saved views restore supported asset/work filters at the current site. CSV exports the complete site's asset inventory; create-only imports accept six documented columns and up to 500 rows, with whole-batch rollback. Formula-leading values are escaped for spreadsheet safety and require review before round-trip import.
+
+## Deployment and extension boundaries
+
+- SQLite synchronous transactions target one host. HA, distributed writes, network database files and production-volume capacity are unverified.
+- No SSO/MFA, self-service password recovery, email delivery, attachments, offline sync, webhooks or accounting integrations. Initial organization/bootstrap and production identity operations need deployment-specific hardening.
+- Asset/work selectors query paginated data. Several related directories and forms still load complete modest-sized lists. Tests cover a picker beyond 100 assets and audit pagination across 155 same-timestamp events; these are scenarios, not scalability certification.
+- One operational currency convention uses integer minor units. There is no currency conversion, tax accounting, invoice reconciliation or financial-ledger claim.
+- Site creation/timezone configuration, location creation, team maintenance and user access are supported. Site/location renaming, user profile management and per-team policy are optional extensions.
+- Flexible row types remain in some API/UI boundaries; Zod validates writes. Generated end-to-end DTOs are not present.
+- Keyboard controls, dialog focus handling, loading/error/empty states and deterministic recovery tests are implemented. No independent accessibility/security certification is claimed.
+- Seed accounts and operational dates are synthetic development fixtures. Do not expose them as production identities or records.
+
+Optional task-candidate ranking and reference-patch preparation remain deferred. Repository size, history and local validation do not guarantee Minerva acceptance.

@@ -26,13 +26,16 @@ Sign in with `admin@maintainops.test`, `manager@maintainops.test`, `tech@maintai
 
 ## Connected workflows
 
-- Register an asset at a site and location; create work, assign a technician, and book a non-overlapping time slot.
-- Reserve available parts, complete required checks, and close maintenance. The stock ledger, reservations, completion note, and asset history commit together.
-- Submit a purchase draft, have a different manager approve it, and receive quantities in stages into stock.
-- Generate preventive work through an explicit date; replaying generation creates no duplicates. Pause and resume plans.
-- Capture inspections and operating-hour readings. Failed inspections and incidents create corrective work; incident resolution waits for completed corrective work.
-- Follow comments, personal notifications, and audit events; inspect reports, save filters, and import/export assets as CSV.
-- Create sites, locations, teams, and users. Assign site access and change roles through backend-enforced administration.
+- Configure a new site, locations, teams, users and site access; operate with separate requester, approver and technician roles.
+- Register and maintain assets; manage retirement obligations, incidents and distinct corrective-work resolution.
+- Plan/assign work, record material requirements, reserve stock and coordinate availability/rescheduling. Completion consumes reservations and records asset history atomically.
+- Create/edit multi-line purchasing needs linked to work; obtain independent approval, receive in stages, return damaged stock and receive replacements.
+- Reconcile physical inventory, preserve count evidence and record completed transfers between accessible sites.
+- Reuse versioned procedures for preventive generation and structured inspections, preserving historical steps/findings and linked corrective work.
+- Configure explicit meter thresholds, record actual labor, follow accessible notifications/audit links and report captured operational activity.
+- Search/paginate records, save views and import/export assets as CSV.
+
+See [operational acceptance criteria](docs/business-requirements.md) and [capabilities and limits](docs/capabilities.md) for exact semantics.
 
 ## Validate
 
@@ -53,6 +56,7 @@ For an optimized local build, run `npm run build`, set `APP_ORIGIN=http://localh
 - [Architecture and invariant boundaries](docs/architecture.md)
 - [Database, seeds, backup and recovery](docs/operations.md)
 - [Verification record](docs/verification.md)
-- [40 separate future enhancement opportunities](docs/task-opportunities.md)
+- [Operational acceptance criteria](docs/business-requirements.md)
+- [Product expansion checkpoint](docs/product-expansion.md)
 
 This repository is a product baseline, not a Minerva submission. Commit count, code volume, and local test results do not establish platform eligibility or human acceptance. Future candidates require their own current-rule review, bounded scope, exact baseline, and independent verification.
