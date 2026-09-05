@@ -3,17 +3,24 @@ export function State({
   loading,
   error,
   children,
+  reload,
 }: {
   loading: boolean;
   error: string;
   children: ReactNode;
+  reload?: () => void;
 }) {
   if (loading) return <p role="status">Loading…</p>;
   if (error)
     return (
-      <p role="alert" className="error">
-        {error}
-      </p>
+      <div role="alert" className="error">
+        {error}{" "}
+        {reload && (
+          <button type="button" onClick={reload}>
+            Retry loading
+          </button>
+        )}
+      </div>
     );
   return <>{children}</>;
 }

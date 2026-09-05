@@ -119,13 +119,15 @@ function Workspace({
       content = <Assets {...common} />;
       break;
     case "asset":
-      content = <AssetDetail id={id} canManage={canManage} />;
+      content = (
+        <AssetDetail id={id} canManage={canManage} onSite={setChosen} />
+      );
       break;
     case "work-orders":
       content = <WorkOrders {...common} />;
       break;
     case "work-order":
-      content = <WorkDetail id={id} user={user} />;
+      content = <WorkDetail id={id} user={user} onSite={setChosen} />;
       break;
     case "parts":
       content = <Parts {...common} />;

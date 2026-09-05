@@ -1,3 +1,4 @@
+import { RecordPicker } from "../components/RecordPicker";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
   Panel,
@@ -16,8 +17,7 @@ export function Incidents({
   siteId: string;
   user: RecordData;
 }) {
-  const r = useResource<RecordData[]>(`/sites/${siteId}/incidents`),
-    assets = useResource(`/sites/${siteId}/assets?limit=100`);
+  const r = useResource<RecordData[]>(`/sites/${siteId}/incidents`);
   return (
     <>
       <Panel title="Incident register">
@@ -71,13 +71,7 @@ export function Incidents({
             }}
           >
             <Field label="Incident title" name="title" />
-            <Select label="Affected asset" name="assetId">
-              {assets.data?.items.map((a: RecordData) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </Select>
+            <RecordPicker siteId={siteId} />
             <Select label="Severity" name="severity">
               <option value="minor">Minor</option>
               <option value="major">Major</option>

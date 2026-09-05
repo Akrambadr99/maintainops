@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
   Panel,
@@ -11,8 +12,20 @@ import {
   num,
   Empty,
 } from "../components/ui";
-export function WorkDetail({ id, user }: { id: string; user: RecordData }) {
+export function WorkDetail({
+  id,
+  user,
+  onSite,
+}: {
+  id: string;
+  user: RecordData;
+  onSite: (siteId: string) => void;
+}) {
   const r = useResource(`/work-orders/${id}`);
+  const recordSite = r.data?.site_id;
+  useEffect(() => {
+    if (recordSite) onSite(recordSite);
+  }, [recordSite, onSite]);
   return (
     <State {...r}>
       {r.data && <WorkContent w={r.data} user={user} reload={r.reload} />}

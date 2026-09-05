@@ -1,10 +1,10 @@
+import { RecordPicker } from "../components/RecordPicker";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
   Panel,
   State,
   Form,
   Field,
-  Select,
   Action,
   str,
   num,
@@ -17,8 +17,7 @@ export function Plans({
   siteId: string;
   canManage: boolean;
 }) {
-  const r = useResource<RecordData[]>(`/sites/${siteId}/plans`),
-    assets = useResource(`/sites/${siteId}/assets?limit=100`);
+  const r = useResource<RecordData[]>(`/sites/${siteId}/plans`);
   return (
     <>
       <Panel title="Preventive maintenance">
@@ -86,13 +85,7 @@ export function Plans({
             }}
           >
             <Field label="Plan title" name="title" />
-            <Select label="Asset" name="assetId">
-              {assets.data?.items.map((a: RecordData) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </Select>
+            <RecordPicker siteId={siteId} />
             <Field
               label="Interval in days"
               name="intervalDays"

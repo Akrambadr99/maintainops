@@ -1,3 +1,4 @@
+import { RecordPicker } from "../components/RecordPicker";
 import { useState } from "react";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
@@ -31,7 +32,6 @@ export function WorkOrders({
   const r = useResource(
     `/sites/${siteId}/work-orders?q=${encodeURIComponent(q)}&status=${status}&page=${page}`,
   );
-  const assets = useResource(`/sites/${siteId}/assets?limit=100`);
   return (
     <>
       <Panel title="Work order queue">
@@ -137,13 +137,7 @@ export function WorkOrders({
             }}
           >
             <Field label="Title" name="title" />
-            <Select label="Asset" name="assetId">
-              {assets.data?.items.map((a: RecordData) => (
-                <option key={a.id} value={a.id}>
-                  {a.tag} — {a.name}
-                </option>
-              ))}
-            </Select>
+            <RecordPicker siteId={siteId} />
             <label>
               Description
               <textarea name="description" />

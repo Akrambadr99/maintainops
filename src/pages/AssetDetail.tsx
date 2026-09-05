@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { api, useResource } from "../lib/api";
 import {
   State,
@@ -12,11 +13,17 @@ import {
 export function AssetDetail({
   id,
   canManage,
+  onSite,
 }: {
   id: string;
   canManage: boolean;
+  onSite: (siteId: string) => void;
 }) {
   const r = useResource(`/assets/${id}`);
+  const recordSite = r.data?.site_id;
+  useEffect(() => {
+    if (recordSite) onSite(recordSite);
+  }, [recordSite, onSite]);
   return (
     <State {...r}>
       {r.data && (

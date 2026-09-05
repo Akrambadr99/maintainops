@@ -1,10 +1,10 @@
+import { RecordPicker } from "../components/RecordPicker";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
   Panel,
   State,
   Form,
   Field,
-  Select,
   Action,
   str,
   Empty,
@@ -17,7 +17,6 @@ export function Schedule({
   canManage: boolean;
 }) {
   const r = useResource<RecordData[]>(`/sites/${siteId}/schedule`),
-    orders = useResource(`/sites/${siteId}/work-orders?limit=100`),
     report = useResource(`/sites/${siteId}/reports`);
   return (
     <>
@@ -77,19 +76,12 @@ export function Schedule({
               r.reload();
             }}
           >
-            <Select label="Assigned work order" name="orderId">
-              {orders.data?.items
-                .filter(
-                  (w: RecordData) =>
-                    w.assignee_id &&
-                    !["completed", "cancelled"].includes(w.status),
-                )
-                .map((w: RecordData) => (
-                  <option key={w.id} value={w.id}>
-                    {w.title} — {w.assignee}
-                  </option>
-                ))}
-            </Select>
+            <RecordPicker
+              siteId={siteId}
+              kind="work-orders"
+              name="orderId"
+              label="Assigned work order"
+            />
             <Field
               label="Start (device local time)"
               name="start"

@@ -1,3 +1,4 @@
+import { RecordPicker } from "../components/RecordPicker";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
   Panel,
@@ -18,8 +19,7 @@ export function FieldWork({
   canWrite: boolean;
   mode: "inspections" | "meters";
 }) {
-  const r = useResource<RecordData[]>(`/sites/${siteId}/${mode}`),
-    assets = useResource(`/sites/${siteId}/assets?limit=100`);
+  const r = useResource<RecordData[]>(`/sites/${siteId}/${mode}`);
   return (
     <>
       <Panel
@@ -87,13 +87,7 @@ export function FieldWork({
               r.reload();
             }}
           >
-            <Select label="Asset" name="assetId">
-              {assets.data?.items.map((a: RecordData) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </Select>
+            <RecordPicker siteId={siteId} />
             {mode === "inspections" ? (
               <>
                 <Select label="Inspection result" name="result">
