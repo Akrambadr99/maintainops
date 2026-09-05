@@ -28,8 +28,16 @@ export function FieldWork({
     [format, setFormat] = useState("quick"),
     [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const r = useResource<RecordData[]>(`/sites/${siteId}/${mode}`);
+  const focused = new URLSearchParams(window.location.hash.split("?")[1]).get(
+    "record",
+  );
   return (
     <>
+      {focused && (
+        <p>
+          <a href="#inspections">Show all records</a>
+        </p>
+      )}
       <Panel
         title={
           mode === "inspections"
@@ -40,51 +48,59 @@ export function FieldWork({
         <State {...r}>
           {r.data && (
             <>
-              <Empty items={r.data} />
-              {r.data.map((x) => (
-                <article key={x.id}>
-                  <h3>{x.asset}</h3>
-                  {mode === "inspections" ? (
-                    <>
+              <Empty
+                items={r.data.filter(
+                  (record) => !focused || record.id === focused,
+                )}
+              />
+              {r.data
+                .filter((x) => !focused || x.id === focused)
+                .map((x) => (
+                  <article key={x.id}>
+                    <h3>{x.asset}</h3>
+                    {mode === "inspections" ? (
+                      <>
+                        <p>
+                          {x.result}: {x.notes}
+                        </p>
+                        <p>
+                          {x.actor} / {x.created_at}
+                        </p>
+                        {x.procedure_snapshot && (
+                          <details>
+                            <summary>
+                              {x.procedure_snapshot.title} / revision{" "}
+                              {x.procedure_snapshot.version}
+                            </summary>
+                            <ul>
+                              {x.procedure_snapshot.checks.map(
+                                (c: RecordData, i: number) => (
+                                  <li key={i}>
+                                    {c.label}: {c.passed ? "pass" : "fail"}.{" "}
+                                    {c.note}
+                                  </li>
+                                ),
+                              )}
+                            </ul>
+                          </details>
+                        )}
+                        {x.work_order_id && (
+                          <a href={`#work-order/${x.work_order_id}`}>
+                            Corrective work order
+                          </a>
+                        )}
+                        {x.work_status && (
+                          <p>Corrective work: {x.work_status}</p>
+                        )}
+                      </>
+                    ) : (
                       <p>
-                        {x.result}: {x.notes}
+                        {x.value} operating hours ·{" "}
+                        {new Date(x.recorded_at).toLocaleString()}
                       </p>
-                      <p>
-                        {x.actor} / {x.created_at}
-                      </p>
-                      {x.procedure_snapshot && (
-                        <details>
-                          <summary>
-                            {x.procedure_snapshot.title} / revision{" "}
-                            {x.procedure_snapshot.version}
-                          </summary>
-                          <ul>
-                            {x.procedure_snapshot.checks.map(
-                              (c: RecordData, i: number) => (
-                                <li key={i}>
-                                  {c.label}: {c.passed ? "pass" : "fail"}.{" "}
-                                  {c.note}
-                                </li>
-                              ),
-                            )}
-                          </ul>
-                        </details>
-                      )}
-                      {x.work_order_id && (
-                        <a href={`#work-order/${x.work_order_id}`}>
-                          Corrective work order
-                        </a>
-                      )}
-                      {x.work_status && <p>Corrective work: {x.work_status}</p>}
-                    </>
-                  ) : (
-                    <p>
-                      {x.value} operating hours ·{" "}
-                      {new Date(x.recorded_at).toLocaleString()}
-                    </p>
-                  )}
-                </article>
-              ))}
+                    )}
+                  </article>
+                ))}
             </>
           )}
         </State>

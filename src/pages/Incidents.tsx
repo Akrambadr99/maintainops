@@ -20,85 +20,100 @@ export function Incidents({
   user: RecordData;
 }) {
   const r = useResource<RecordData[]>(`/sites/${siteId}/incidents`);
+  const focused = new URLSearchParams(window.location.hash.split("?")[1]).get(
+    "record",
+  );
   return (
     <>
+      {focused && (
+        <p>
+          <a href="#incidents">Show all records</a>
+        </p>
+      )}
       <Panel title="Incident register">
         <State {...r}>
           {r.data && (
             <>
-              <Empty items={r.data} />
-              {r.data.map((i) => (
-                <article key={i.id}>
-                  <h3>
-                    {i.title} <Badge value={i.status} />
-                  </h3>
-                  <p>
-                    {i.asset} · {i.severity}
-                  </p>
-                  <p>
-                    Reported by {i.reporter} · Current corrective owner:{" "}
-                    {i.owner || "Unassigned"} · Work status: {i.work_status}
-                  </p>
-                  <a href={`#asset/${i.asset_id}`}>View affected asset</a>{" "}
-                  <a href={`#work-order/${i.work_order_id}`}>
-                    Corrective work order
-                  </a>
-                  <p>{i.investigation}</p>
-                  {i.resolution && (
+              <Empty
+                items={r.data.filter(
+                  (record) => !focused || record.id === focused,
+                )}
+              />
+              {r.data
+                .filter((i) => !focused || i.id === focused)
+                .map((i) => (
+                  <article key={i.id}>
+                    <h3>
+                      {i.title} <Badge value={i.status} />
+                    </h3>
                     <p>
-                      {i.resolution} · Resolved by{" "}
-                      {i.resolver || "Historical record"} {i.resolved_at || ""}
+                      {i.asset} · {i.severity}
                     </p>
-                  )}
-                  <details>
-                    <summary>Corrective work history</summary>
-                    {i.workHistory?.map((w: RecordData) => (
-                      <p key={w.id}>
-                        <a href={`#work-order/${w.id}`}>{w.title}</a> ·{" "}
-                        {w.status} · {w.assignee || "Unassigned"}
+                    <p>
+                      Reported by {i.reporter} · Current corrective owner:{" "}
+                      {i.owner || "Unassigned"} · Work status: {i.work_status}
+                    </p>
+                    <a href={`#asset/${i.asset_id}`}>View affected asset</a>{" "}
+                    <a href={`#work-order/${i.work_order_id}`}>
+                      Corrective work order
+                    </a>
+                    <p>{i.investigation}</p>
+                    {i.resolution && (
+                      <p>
+                        {i.resolution} · Resolved by{" "}
+                        {i.resolver || "Historical record"}{" "}
+                        {i.resolved_at || ""}
                       </p>
-                    ))}
-                  </details>
-                  {i.status === "open" &&
-                    ["admin", "manager"].includes(user.role) && (
-                      <Investigation key={i.id} incident={i} />
                     )}
-                  {i.status === "open" &&
-                    i.work_status === "cancelled" &&
-                    ["admin", "manager"].includes(user.role) && (
-                      <Form
-                        label="Create replacement corrective work"
-                        onSave={(f) =>
-                          api(`/incidents/${i.id}/corrective-work`, "POST", {
-                            dueDate: str(f, "dueDate"),
-                            version: i.version,
-                          })
-                        }
-                      >
-                        <Field
-                          label="Replacement due date"
-                          name="dueDate"
-                          type="date"
-                        />
-                      </Form>
-                    )}
-                  {i.status === "open" &&
-                    ["admin", "manager"].includes(user.role) && (
-                      <Form
-                        label="Resolve incident"
-                        onSave={async (f) => {
-                          await api(`/incidents/${i.id}/resolve`, "POST", {
-                            resolution: str(f, "resolution"),
-                            version: i.version,
-                          });
-                          r.reload();
-                        }}
-                      >
-                        <Field label="Resolution summary" name="resolution" />
-                      </Form>
-                    )}
-                </article>
-              ))}
+                    <details>
+                      <summary>Corrective work history</summary>
+                      {i.workHistory?.map((w: RecordData) => (
+                        <p key={w.id}>
+                          <a href={`#work-order/${w.id}`}>{w.title}</a> ·{" "}
+                          {w.status} · {w.assignee || "Unassigned"}
+                        </p>
+                      ))}
+                    </details>
+                    {i.status === "open" &&
+                      ["admin", "manager"].includes(user.role) && (
+                        <Investigation key={i.id} incident={i} />
+                      )}
+                    {i.status === "open" &&
+                      i.work_status === "cancelled" &&
+                      ["admin", "manager"].includes(user.role) && (
+                        <Form
+                          label="Create replacement corrective work"
+                          onSave={(f) =>
+                            api(`/incidents/${i.id}/corrective-work`, "POST", {
+                              dueDate: str(f, "dueDate"),
+                              version: i.version,
+                            })
+                          }
+                        >
+                          <Field
+                            label="Replacement due date"
+                            name="dueDate"
+                            type="date"
+                          />
+                        </Form>
+                      )}
+                    {i.status === "open" &&
+                      ["admin", "manager"].includes(user.role) && (
+                        <Form
+                          label="Resolve incident"
+                          onSave={async (f) => {
+                            await api(`/incidents/${i.id}/resolve`, "POST", {
+                              resolution: str(f, "resolution"),
+                              version: i.version,
+                            });
+                            r.reload();
+                          }}
+                        >
+                          <Field label="Resolution summary" name="resolution" />
+                        </Form>
+                      )}
+                  </article>
+                ))}
             </>
           )}
         </State>

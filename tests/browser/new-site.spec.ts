@@ -534,6 +534,22 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await expect(page.getByText(/Measure seal wear: fail/)).toBeVisible();
   await page.reload();
   await expect(page.getByText(/Measure seal wear: fail/)).toBeVisible();
+
+  await navigate(page, "Audit history");
+  await page
+    .getByRole("combobox", { name: "Audit record type", exact: true })
+    .selectOption("inspection");
+  await page
+    .getByRole("link", { name: "Open related record", exact: true })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "Show all records", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("fail: Seal inspection requires follow-up service", {
+      exact: true,
+    }),
+  ).toBeVisible();
   await navigate(page, "Overview");
   await page.getByLabel("Activity from").fill("2026-12-31");
   await page.getByLabel("Activity through").fill("2026-01-01");
@@ -541,8 +557,8 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await expect(page.getByRole("alert")).toContainText(
     "Start date must not follow end date",
   );
-  await page.getByLabel("Activity from").fill("2026-01-01");
-  await page.getByLabel("Activity through").fill("2026-12-31");
+  await page.getByLabel("Activity from").fill("");
+  await page.getByLabel("Activity through").fill("");
   await page.getByRole("button", { name: "Apply activity period" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(

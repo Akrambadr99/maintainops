@@ -114,7 +114,8 @@ function WorkContent({
         <Empty items={w.purchases || []} />
         {w.purchases?.map((p: RecordData) => (
           <p key={p.id}>
-            {p.supplier} · <Badge value={p.status} />
+            <a href={`#purchases?record=${p.id}`}>{p.supplier}</a> ·{" "}
+            <Badge value={p.status} />
           </p>
         ))}
         <a href="#purchases">Manage site purchases</a>

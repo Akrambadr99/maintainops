@@ -11,7 +11,10 @@ export function Parts({
   canManage: boolean;
 }) {
   const r = useResource<RecordData[]>(`/sites/${siteId}/parts`);
-  const [selected, setSelected] = useState(""),
+  const [selected, setSelected] = useState(
+      new URLSearchParams(window.location.hash.split("?")[1]).get("record") ||
+        "",
+    ),
     [query, setQuery] = useState(""),
     [sort, setSort] = useState("sku"),
     [page, setPage] = useState(1);
