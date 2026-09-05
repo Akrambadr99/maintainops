@@ -49,7 +49,7 @@ export function seed(db: DB, password: string) {
         name,
         tz,
       );
-      db.prepare("INSERT INTO teams VALUES (?,?,?)").run(
+      db.prepare("INSERT INTO teams(id,site_id,name) VALUES (?,?,?)").run(
         `${sid}-team`,
         sid,
         "Maintenance",

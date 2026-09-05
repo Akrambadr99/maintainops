@@ -4,10 +4,12 @@ import { Administration } from "./Administration";
 export function Organization({
   siteId,
   isAdmin,
+  canManage,
   onSiteCreated,
 }: {
   siteId: string;
   isAdmin: boolean;
+  canManage: boolean;
   onSiteCreated: () => void;
 }) {
   const team = useResource<RecordData[]>(`/sites/${siteId}/team`),
@@ -28,8 +30,8 @@ export function Organization({
                   </tr>
                 </thead>
                 <tbody>
-                  {team.data.map((u, i) => (
-                    <tr key={`${u.id}-${i}`}>
+                  {team.data.map((u) => (
+                    <tr key={u.id}>
                       <td>{u.name}</td>
                       <td>{u.email}</td>
                       <td>{u.role}</td>
@@ -60,7 +62,7 @@ export function Organization({
           </Form>
         </Panel>
       )}
-      {isAdmin && (
+      {canManage && (
         <Administration
           siteId={siteId}
           isAdmin={isAdmin}

@@ -74,11 +74,17 @@ export function organizations(app: Express, db: DB) {
         b.userId,
         c.user.org_id,
       );
-      db.prepare("INSERT OR IGNORE INTO user_sites VALUES (?,?)").run(
-        b.userId,
-        sid,
-      );
-      audit(c, sid, "membership", b.userId, "granted");
+      db.transaction(() => {
+        const result = db
+          .prepare("INSERT OR IGNORE INTO user_sites VALUES (?,?)")
+          .run(b.userId, sid);
+        if (result.changes) {
+          db.prepare("UPDATE users SET version=version+1 WHERE id=?").run(
+            b.userId,
+          );
+          audit(c, sid, "membership", b.userId, "granted");
+        }
+      })();
     }),
   );
 }

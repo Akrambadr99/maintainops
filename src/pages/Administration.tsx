@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { AccessEditor } from "./AccessEditor";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
   Panel,
@@ -7,6 +9,7 @@ import {
   Select,
   str,
   Empty,
+  Action,
 } from "../components/ui";
 export function Administration({
   siteId,
@@ -44,6 +47,48 @@ export function Administration({
         >
           <Field label="New team name" name="name" />
         </Form>
+        <State {...teams}>
+          {teams.data?.map((t) => (
+            <article key={t.id}>
+              <h3>{t.name}</h3>
+              <Form
+                key={t.version}
+                disabled={teams.refreshing}
+                label={`Rename ${t.name}`}
+                onSave={(f) =>
+                  api(`/teams/${t.id}`, "PATCH", {
+                    name: str(f, "name"),
+                    version: t.version,
+                  })
+                }
+              >
+                <Field
+                  label={`Team name for ${t.name}`}
+                  name="name"
+                  value={t.name}
+                />
+              </Form>
+              <p>
+                Removing team membership does not revoke site access or change
+                assigned work.
+              </p>
+              {t.members.map((m: RecordData) => (
+                <p key={m.id}>
+                  {m.name}{" "}
+                  <Action
+                    run={() =>
+                      api(`/teams/${t.id}/members/${m.id}`, "DELETE", {
+                        version: t.version,
+                      })
+                    }
+                  >
+                    Remove {m.name} from {t.name}
+                  </Action>
+                </p>
+              ))}
+            </article>
+          ))}
+        </State>
         <Form
           label="Add team member"
           onSave={async (f) => {
@@ -83,7 +128,9 @@ export function Administration({
   );
 }
 function Users({ siteId, onChange }: { siteId: string; onChange: () => void }) {
-  const users = useResource<RecordData[]>("/users");
+  const users = useResource<RecordData[]>("/users"),
+    sites = useResource<RecordData[]>("/sites"),
+    [editing, setEditing] = useState<string | null>(null);
   return (
     <>
       <Panel title="Organization access">
@@ -97,37 +144,31 @@ function Users({ siteId, onChange }: { siteId: string; onChange: () => void }) {
                   <p>
                     {u.email} · {u.active ? "Active" : "Inactive"}
                   </p>
-                  <Form
-                    label={`Update access for ${u.name}`}
-                    onSave={async (f) => {
-                      await api(`/users/${u.id}`, "PATCH", {
-                        role: str(f, "role"),
-                        active: str(f, "active") === "yes",
-                      });
-                      users.reload();
-                      onChange();
-                    }}
+                  <p>
+                    {u.role} /{" "}
+                    {u.siteIds
+                      .map(
+                        (id: string) =>
+                          sites.data?.find((s) => s.id === id)?.name || id,
+                      )
+                      .join(", ")}
+                  </p>
+                  <button
+                    disabled={
+                      sites.loading || !!sites.error || users.refreshing
+                    }
+                    onClick={() => setEditing(u.id)}
                   >
-                    <Select
-                      label={`Role for ${u.name}`}
-                      name="role"
-                      value={u.role}
-                    >
-                      {["admin", "manager", "technician", "viewer"].map(
-                        (role) => (
-                          <option key={role}>{role}</option>
-                        ),
-                      )}
-                    </Select>
-                    <Select
-                      label={`Active access for ${u.name}`}
-                      name="active"
-                      value={u.active ? "yes" : "no"}
-                    >
-                      <option value="yes">Active</option>
-                      <option value="no">Inactive</option>
-                    </Select>
-                  </Form>
+                    Edit access for {u.name}
+                  </button>
+                  {editing === u.id && sites.data && (
+                    <AccessEditor
+                      key={u.id}
+                      user={u}
+                      sites={sites.data}
+                      onClose={() => setEditing(null)}
+                    />
+                  )}
                 </article>
               ))}
             </>

@@ -9,6 +9,7 @@ import { organizations } from "./modules/organizations";
 import { assets } from "./modules/assets";
 import { workOrders } from "./modules/work-orders";
 import { transitions } from "./modules/transitions";
+import { teamManagement } from "./modules/team-management";
 import { execution } from "./modules/execution";
 import { checklists } from "./modules/checklists";
 import { assignments } from "./modules/assignments";
@@ -58,6 +59,7 @@ export function createApp(db: DB) {
     workOrders,
     transitions,
     execution,
+    teamManagement,
     checklists,
     assignments,
     parts,

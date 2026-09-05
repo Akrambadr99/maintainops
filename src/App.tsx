@@ -173,6 +173,7 @@ function Workspace({
         <Organization
           siteId={siteId}
           isAdmin={user.role === "admin"}
+          canManage={canManage}
           onSiteCreated={sites.reload}
         />
       );
