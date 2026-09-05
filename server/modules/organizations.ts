@@ -27,7 +27,7 @@ export function organizations(app: Express, db: DB) {
       site(c, String(r.params.siteId));
       return rows(
         db,
-        "SELECT u.id,u.name,u.email,u.role,t.name AS team FROM users u JOIN user_sites us ON us.user_id=u.id LEFT JOIN team_members tm ON tm.user_id=u.id LEFT JOIN teams t ON t.id=tm.team_id AND t.site_id=us.site_id WHERE us.site_id=? AND u.org_id=? AND (t.id IS NOT NULL OR tm.team_id IS NULL) ORDER BY u.name",
+        "SELECT u.id,u.name,u.email,u.role,(SELECT group_concat(t.name, ', ') FROM team_members tm JOIN teams t ON t.id=tm.team_id WHERE tm.user_id=u.id AND t.site_id=us.site_id) AS team FROM users u JOIN user_sites us ON us.user_id=u.id WHERE us.site_id=? AND u.org_id=? AND u.active=1 ORDER BY u.name",
         r.params.siteId,
         c.user.org_id,
       );

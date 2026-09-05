@@ -1,5 +1,6 @@
 import { api, useResource, type RecordData } from "../lib/api";
 import { Panel, State, Form, Field, str, Empty } from "../components/ui";
+import { Administration } from "./Administration";
 export function Organization({
   siteId,
   isAdmin,
@@ -58,6 +59,13 @@ export function Organization({
             <Field name="timezone" label="IANA timezone" value="UTC" />
           </Form>
         </Panel>
+      )}
+      {isAdmin && (
+        <Administration
+          siteId={siteId}
+          isAdmin={isAdmin}
+          onChange={team.reload}
+        />
       )}
     </>
   );

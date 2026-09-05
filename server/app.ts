@@ -26,6 +26,7 @@ import { activity } from "./modules/activity";
 import { reports } from "./modules/reports";
 import { views } from "./modules/views";
 import { csv } from "./modules/csv";
+import { administration } from "./modules/administration";
 export function createApp(db: DB) {
   const app = express();
   app.disable("x-powered-by");
@@ -68,6 +69,7 @@ export function createApp(db: DB) {
     reports,
     views,
     csv,
+    administration,
   ])
     register(app, db);
   app.use("/api", (_r, _s, next) =>
@@ -81,13 +83,11 @@ export function createApp(db: DB) {
       _next: express.NextFunction,
     ) => {
       if (error instanceof ZodError)
-        return res
-          .status(400)
-          .json({
-            error: error.issues
-              .map((i) => `${i.path.join(".")}: ${i.message}`)
-              .join("; "),
-          });
+        return res.status(400).json({
+          error: error.issues
+            .map((i) => `${i.path.join(".")}: ${i.message}`)
+            .join("; "),
+        });
       if (error instanceof Problem)
         return res.status(error.status).json({ error: error.message });
       if (error.code?.startsWith("SQLITE_CONSTRAINT"))
