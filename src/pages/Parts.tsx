@@ -1,15 +1,8 @@
+import { StockControl } from "./StockControl";
+import { DataTable } from "../components/DataTable";
 import { useState } from "react";
 import { api, useResource, type RecordData } from "../lib/api";
-import {
-  Panel,
-  State,
-  Form,
-  Field,
-  Select,
-  str,
-  num,
-  Empty,
-} from "../components/ui";
+import { Panel, State, Form, Field, Select, str, num } from "../components/ui";
 export function Parts({
   siteId,
   canManage,
@@ -18,27 +11,68 @@ export function Parts({
   canManage: boolean;
 }) {
   const r = useResource<RecordData[]>(`/sites/${siteId}/parts`);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(""),
+    [query, setQuery] = useState(""),
+    [sort, setSort] = useState("sku"),
+    [page, setPage] = useState(1);
+  const filtered = (r.data || [])
+    .filter((p) =>
+      `${p.sku} ${p.name}`.toLowerCase().includes(query.toLowerCase()),
+    )
+    .sort((a, b) =>
+      sort === "available"
+        ? a.available - b.available || a.id.localeCompare(b.id)
+        : String(a[sort]).localeCompare(String(b[sort])) ||
+          a.id.localeCompare(b.id),
+    );
+  const pages = Math.max(1, Math.ceil(filtered.length / 20)),
+    currentPage = Math.min(page, pages),
+    selectedPart = r.data?.find((p) => p.id === selected);
+
   return (
     <>
       <Panel title="Parts and stock">
         <State {...r}>
           {r.data && (
             <>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Part</th>
-                    <th>On hand</th>
-                    <th>Available</th>
-                    <th>Reorder at</th>
-                    <th>Stock health</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.data.map((p) => (
-                    <tr key={p.id}>
-                      <td>
+              <label>
+                Search parts
+                <input
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              <label>
+                Sort parts
+                <select
+                  value={sort}
+                  onChange={(e) => {
+                    setSort(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="sku">SKU</option>
+                  <option value="name">Name</option>
+                  <option value="available">Available stock</option>
+                </select>
+              </label>
+              <DataTable
+                rows={
+                  filtered.slice(
+                    (currentPage - 1) * 20,
+                    currentPage * 20,
+                  ) as (RecordData & { id: string })[]
+                }
+                caption="Parts inventory"
+                columns={[
+                  {
+                    key: "part",
+                    label: "Part",
+                    render: (p) => (
+                      <>
                         <button
                           className="link"
                           onClick={() => setSelected(p.id)}
@@ -46,25 +80,63 @@ export function Parts({
                           {p.name}
                         </button>
                         <small>{p.sku}</small>
-                      </td>
-                      <td>{p.on_hand}</td>
-                      <td>{p.available}</td>
-                      <td>{p.reorder_point}</td>
-                      <td>
-                        {p.available <= p.reorder_point
-                          ? "Reorder needed"
-                          : "Sufficient"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <Empty items={r.data} />
+                      </>
+                    ),
+                  },
+                  {
+                    key: "on_hand",
+                    label: "On hand",
+                    render: (p) => p.on_hand,
+                  },
+                  {
+                    key: "available",
+                    label: "Available",
+                    render: (p) => p.available,
+                  },
+                  {
+                    key: "reorder",
+                    label: "Reorder at",
+                    render: (p) => p.reorder_point,
+                  },
+                  {
+                    key: "health",
+                    label: "Stock health",
+                    render: (p) =>
+                      p.available <= p.reorder_point
+                        ? "Reorder needed"
+                        : "Sufficient",
+                  },
+                ]}
+              />
+              <p role="status">
+                {filtered.length} parts / page {currentPage} of {pages}
+              </p>
+              <button
+                disabled={currentPage === 1}
+                onClick={() => setPage(currentPage - 1)}
+              >
+                Previous parts
+              </button>
+              <button
+                disabled={currentPage === pages}
+                onClick={() => setPage(currentPage + 1)}
+              >
+                Next parts
+              </button>
             </>
           )}
         </State>
       </Panel>
-      {selected && <Ledger key={selected} id={selected} />}
+      {selectedPart && (
+        <>
+          <StockControl
+            key={selected}
+            part={selectedPart}
+            canManage={canManage}
+          />
+          <Ledger key={selected} id={selected} />
+        </>
+      )}
       {canManage && (
         <>
           <Panel title="Adjust stock">
@@ -139,6 +211,9 @@ function Ledger({ id }: { id: string }) {
           <p key={m.id}>
             {m.quantity > 0 ? "+" : ""}
             {m.quantity} · {m.reason} · {m.created_at}
+            {m.transfer_id && (
+              <small>Transfer reference: {m.transfer_id}</small>
+            )}
           </p>
         ))}
       </State>

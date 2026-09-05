@@ -1,0 +1,5 @@
+ALTER TABLE parts ADD COLUMN stock_version INTEGER NOT NULL DEFAULT 1;
+CREATE TRIGGER parts_stock_revision AFTER UPDATE OF on_hand ON parts WHEN OLD.on_hand != NEW.on_hand BEGIN UPDATE parts SET stock_version=stock_version+1 WHERE id=NEW.id; END;
+CREATE TABLE stock_counts(id TEXT PRIMARY KEY,part_id TEXT NOT NULL REFERENCES parts(id),before_quantity INTEGER NOT NULL,counted_quantity INTEGER NOT NULL CHECK(counted_quantity>=0),reason TEXT NOT NULL,actor_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(part_id,actor_id,request_key));
+CREATE TABLE stock_transfers(id TEXT PRIMARY KEY,source_part_id TEXT NOT NULL REFERENCES parts(id),target_part_id TEXT NOT NULL REFERENCES parts(id),quantity INTEGER NOT NULL CHECK(quantity>0),reason TEXT NOT NULL,actor_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(source_part_id,actor_id,request_key));
+ALTER TABLE stock_movements ADD COLUMN transfer_id TEXT REFERENCES stock_transfers(id);

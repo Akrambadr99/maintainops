@@ -114,7 +114,9 @@ export function seed(db: DB, password: string) {
         }
       }
       for (let i = 1; i <= 8; i++) {
-        db.prepare("INSERT INTO parts VALUES (?,?,?,?,?,?,?)").run(
+        db.prepare(
+          "INSERT INTO parts(id,site_id,sku,name,on_hand,reorder_point,unit_cost) VALUES (?,?,?,?,?,?,?)",
+        ).run(
           `${sid}-p${i}`,
           sid,
           `PRT-${i}`,
