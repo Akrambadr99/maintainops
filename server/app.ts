@@ -23,6 +23,7 @@ import { scheduling } from "./modules/scheduling";
 import { availability } from "./modules/availability";
 import { inspections } from "./modules/inspections";
 import { meters } from "./modules/meters";
+import { meterRules } from "./modules/meter-rules";
 import { incidents } from "./modules/incidents";
 import { comments } from "./modules/comments";
 import { activity } from "./modules/activity";
@@ -69,6 +70,7 @@ export function createApp(db: DB) {
     availability,
     inspections,
     meters,
+    meterRules,
     incidents,
     comments,
     activity,

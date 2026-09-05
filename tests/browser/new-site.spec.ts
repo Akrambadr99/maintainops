@@ -405,4 +405,37 @@ test("empty site becomes operational through setup purchasing assignment schedul
   ).toHaveCount(0);
   await page.reload();
   await expect(page.getByText(/Resolved by Depot approver/)).toBeVisible();
+  await navigate(page, "Meter readings");
+  await page
+    .getByRole("combobox", { name: "Rule asset", exact: true })
+    .selectOption({ label: "CP-001 — Commissioning pump" });
+  await page.getByLabel("Follow-up title").fill("Depot 100-hour service");
+  await page.getByLabel("Operating-hour threshold").fill("100");
+  await saved(page, "Create meter rule");
+  await page
+    .getByRole("combobox", { name: "Asset", exact: true })
+    .selectOption({ label: "CP-001 — Commissioning pump" });
+  await page.getByLabel("Operating hours", { exact: true }).fill("100");
+  await page
+    .getByLabel("Reading time (device local time)")
+    .fill("2026-01-01T09:00");
+  await saved(page, "Record result");
+  await expect(
+    page.getByRole("link", { name: "Existing meter follow-up", exact: true }),
+  ).toHaveCount(1);
+  await page.getByLabel("Operating hours", { exact: true }).fill("110");
+  await page
+    .getByLabel("Reading time (device local time)")
+    .fill("2026-01-02T09:00");
+  await saved(page, "Record result");
+  await page.reload();
+  await expect(
+    page.getByRole("link", { name: "Existing meter follow-up", exact: true }),
+  ).toHaveCount(1);
+  await page
+    .getByRole("link", { name: "Existing meter follow-up", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Depot 100-hour service", exact: true }),
+  ).toBeVisible();
 });

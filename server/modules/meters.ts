@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import type { DB } from "../db/database";
 import { z } from "zod";
+import { evaluateMeterRules } from "./meter-rules";
 import { endpoint, permit, site, one, rows, id, audit, Problem } from "../core";
 export function meters(app: Express, db: DB) {
   app.get(
@@ -27,6 +28,8 @@ export function meters(app: Express, db: DB) {
       return db.transaction(() => {
         const a = one(db, "SELECT * FROM assets WHERE id=?", r.params.id);
         site(c, a.site_id);
+        if (a.status === "retired")
+          throw new Problem(409, "Retired assets cannot receive new readings");
         const at = new Date(b.recordedAt).toISOString();
         if (Date.parse(at) > Date.now() + 60000)
           throw new Problem(400, "Reading cannot be in the future");
@@ -47,6 +50,7 @@ export function meters(app: Express, db: DB) {
           at,
         );
         audit(c, a.site_id, "meter", mid, "recorded");
+        evaluateMeterRules(c, a.id, mid, b.value);
         return { id: mid };
       })();
     }),

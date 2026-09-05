@@ -150,6 +150,7 @@ function Workspace({
         <FieldWork
           siteId={siteId}
           canWrite={user.role !== "viewer"}
+          canManage={canManage}
           mode={route}
         />
       );

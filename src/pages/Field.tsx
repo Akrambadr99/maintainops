@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { MeterRules } from "./MeterRules";
 import { RecordPicker } from "../components/RecordPicker";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
@@ -13,12 +15,15 @@ import {
 export function FieldWork({
   siteId,
   canWrite,
+  canManage,
   mode,
 }: {
   siteId: string;
   canWrite: boolean;
+  canManage: boolean;
   mode: "inspections" | "meters";
 }) {
+  const [asset, setAsset] = useState<string>("");
   const r = useResource<RecordData[]>(`/sites/${siteId}/${mode}`);
   return (
     <>
@@ -59,6 +64,9 @@ export function FieldWork({
           )}
         </State>
       </Panel>
+      {mode === "meters" && (
+        <MeterRules siteId={siteId} canManage={canManage} />
+      )}
       {canWrite && (
         <Panel
           title={
@@ -87,39 +95,45 @@ export function FieldWork({
               r.reload();
             }}
           >
-            <RecordPicker siteId={siteId} />
-            {mode === "inspections" ? (
-              <>
-                <Select label="Inspection result" name="result">
-                  <option value="pass">Pass</option>
-                  <option value="fail">Fail — create corrective work</option>
-                </Select>
-                <label>
-                  Inspection notes
-                  <textarea name="notes" required minLength={5} />
-                </label>
-                <Input
-                  label="Corrective work due date"
-                  name="dueDate"
-                  type="date"
-                />
-              </>
-            ) : (
-              <>
-                <Input
-                  label="Operating hours"
-                  name="value"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                />
-                <Input
-                  label="Reading time (device local time)"
-                  name="recordedAt"
-                  type="datetime-local"
-                />
-              </>
-            )}
+            <RecordPicker
+              siteId={siteId}
+              onChange={(a) => setAsset(a?.id || "")}
+            />
+            <p>Changing the asset clears measurement and inspection fields.</p>
+            <div key={asset}>
+              {mode === "inspections" ? (
+                <>
+                  <Select label="Inspection result" name="result">
+                    <option value="pass">Pass</option>
+                    <option value="fail">Fail — create corrective work</option>
+                  </Select>
+                  <label>
+                    Inspection notes
+                    <textarea name="notes" required minLength={5} />
+                  </label>
+                  <Input
+                    label="Corrective work due date"
+                    name="dueDate"
+                    type="date"
+                  />
+                </>
+              ) : (
+                <>
+                  <Input
+                    label="Operating hours"
+                    name="value"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                  />
+                  <Input
+                    label="Reading time (device local time)"
+                    name="recordedAt"
+                    type="datetime-local"
+                  />
+                </>
+              )}
+            </div>
           </Form>
         </Panel>
       )}

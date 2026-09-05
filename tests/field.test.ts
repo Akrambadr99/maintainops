@@ -212,3 +212,87 @@ test("cancelled corrective work can be replaced once while investigation and res
     await f.close();
   }
 });
+
+test("explicit meter thresholds create one linked work order and never replay on later readings or re-enable", async () => {
+  const f = await fixture();
+  try {
+    const c = await f.client(),
+      tech = await f.client("tech");
+    const made = await c("/sites/cairo/meter-rules", "POST", {
+      assetId: "cairo-a1",
+      title: "Service at 20 hours",
+      threshold: 20,
+      leadDays: 3,
+    });
+    expect(made.status).toBe(200);
+    for (const [recordedAt, value] of [
+      ["2026-01-01T00:00:00Z", 10],
+      ["2026-01-02T00:00:00Z", 20],
+      ["2026-01-03T00:00:00Z", 25],
+    ])
+      expect(
+        (await tech("/assets/cairo-a1/meters", "POST", { recordedAt, value }))
+          .status,
+      ).toBe(200);
+    let rule = (await c("/sites/cairo/meter-rules")).data[0];
+    expect(rule.work_order_id).toBeTruthy();
+    expect(rule.reading_id).toBeTruthy();
+    const wid = rule.work_order_id;
+    expect((await c("/work-orders/" + wid)).data.title).toBe(
+      "Service at 20 hours",
+    );
+    expect(
+      (
+        await c("/meter-rules/" + rule.id, "PATCH", {
+          active: false,
+          version: rule.version,
+        })
+      ).status,
+    ).toBe(200);
+    rule = (await c("/sites/cairo/meter-rules")).data[0];
+    expect(
+      (
+        await c("/meter-rules/" + rule.id, "PATCH", {
+          active: true,
+          version: rule.version,
+        })
+      ).status,
+    ).toBe(200);
+    await tech("/assets/cairo-a1/meters", "POST", {
+      recordedAt: "2026-01-04T00:00:00Z",
+      value: 30,
+    });
+    expect((await c("/sites/cairo/meter-rules")).data[0].work_order_id).toBe(
+      wid,
+    );
+    expect(
+      f.db
+        .prepare(
+          "SELECT count(*) AS n FROM work_orders WHERE title='Service at 20 hours'",
+        )
+        .get(),
+    ).toEqual({ n: 1 });
+    expect(
+      (
+        await tech("/sites/cairo/meter-rules", "POST", {
+          assetId: "cairo-a1",
+          title: "Denied",
+          threshold: 50,
+          leadDays: 1,
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await c("/sites/leeds/meter-rules", "POST", {
+          assetId: "cairo-a1",
+          title: "Wrong site",
+          threshold: 50,
+          leadDays: 1,
+        })
+      ).status,
+    ).toBe(404);
+  } finally {
+    await f.close();
+  }
+});

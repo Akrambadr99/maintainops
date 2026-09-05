@@ -1,0 +1,2 @@
+CREATE TABLE meter_rules(id TEXT PRIMARY KEY,site_id TEXT NOT NULL REFERENCES sites(id),asset_id TEXT NOT NULL REFERENCES assets(id),title TEXT NOT NULL,threshold REAL NOT NULL CHECK(threshold>=0),lead_days INTEGER NOT NULL CHECK(lead_days BETWEEN 0 AND 365),active INTEGER NOT NULL DEFAULT 1,version INTEGER NOT NULL DEFAULT 1,work_order_id TEXT REFERENCES work_orders(id),reading_id TEXT REFERENCES meter_readings(id));
+CREATE INDEX meter_rules_asset ON meter_rules(asset_id,active);
