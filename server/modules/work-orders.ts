@@ -98,6 +98,16 @@ export function workOrders(app: Express, db: DB) {
       site(c, w.site_id);
       return {
         ...w,
+        inspections: rows(
+          db,
+          "SELECT i.id,i.result,i.notes,i.procedure_snapshot,i.created_at,u.name AS actor FROM inspections i JOIN users u ON u.id=i.actor_id WHERE i.work_order_id=? ORDER BY i.created_at,i.id",
+          w.id,
+        ).map((i) => ({
+          ...i,
+          procedure_snapshot: i.procedure_snapshot
+            ? JSON.parse(i.procedure_snapshot)
+            : null,
+        })),
         labor: rows(
           db,
           "SELECT l.*,u.name AS actor FROM work_labor l JOIN users u ON u.id=l.actor_id WHERE work_order_id=? ORDER BY l.created_at,l.id",

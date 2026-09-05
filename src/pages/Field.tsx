@@ -1,3 +1,4 @@
+import { ProcedureInspection } from "./ProcedureInspection";
 import { useState } from "react";
 import { MeterRules } from "./MeterRules";
 import { RecordPicker } from "../components/RecordPicker";
@@ -23,7 +24,9 @@ export function FieldWork({
   canManage: boolean;
   mode: "inspections" | "meters";
 }) {
-  const [asset, setAsset] = useState<string>("");
+  const [asset, setAsset] = useState<string>(""),
+    [format, setFormat] = useState("quick"),
+    [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const r = useResource<RecordData[]>(`/sites/${siteId}/${mode}`);
   return (
     <>
@@ -46,11 +49,33 @@ export function FieldWork({
                       <p>
                         {x.result}: {x.notes}
                       </p>
+                      <p>
+                        {x.actor} / {x.created_at}
+                      </p>
+                      {x.procedure_snapshot && (
+                        <details>
+                          <summary>
+                            {x.procedure_snapshot.title} / revision{" "}
+                            {x.procedure_snapshot.version}
+                          </summary>
+                          <ul>
+                            {x.procedure_snapshot.checks.map(
+                              (c: RecordData, i: number) => (
+                                <li key={i}>
+                                  {c.label}: {c.passed ? "pass" : "fail"}.{" "}
+                                  {c.note}
+                                </li>
+                              ),
+                            )}
+                          </ul>
+                        </details>
+                      )}
                       {x.work_order_id && (
                         <a href={`#work-order/${x.work_order_id}`}>
                           Corrective work order
                         </a>
                       )}
+                      {x.work_status && <p>Corrective work: {x.work_status}</p>}
                     </>
                   ) : (
                     <p>
@@ -67,7 +92,19 @@ export function FieldWork({
       {mode === "meters" && (
         <MeterRules siteId={siteId} canManage={canManage} />
       )}
-      {canWrite && (
+      {canWrite && mode === "inspections" && (
+        <label>
+          Inspection format
+          <select value={format} onChange={(e) => setFormat(e.target.value)}>
+            <option value="quick">Quick inspection</option>
+            <option value="procedure">Procedure checklist</option>
+          </select>
+        </label>
+      )}
+      {canWrite && mode === "inspections" && format === "procedure" && (
+        <ProcedureInspection key={siteId} siteId={siteId} />
+      )}
+      {canWrite && (mode !== "inspections" || format === "quick") && (
         <Panel
           title={
             mode === "inspections"
@@ -83,6 +120,7 @@ export function FieldWork({
                 "POST",
                 mode === "inspections"
                   ? {
+                      requestKey,
                       result: str(f, "result"),
                       notes: str(f, "notes"),
                       dueDate: str(f, "dueDate"),
@@ -92,6 +130,7 @@ export function FieldWork({
                       recordedAt: new Date(str(f, "recordedAt")).toISOString(),
                     },
               );
+              setRequestKey(crypto.randomUUID());
               r.reload();
             }}
           >
@@ -100,7 +139,7 @@ export function FieldWork({
               onChange={(a) => setAsset(a?.id || "")}
             />
             <p>Changing the asset clears measurement and inspection fields.</p>
-            <div key={asset}>
+            <div key={`${asset}/${requestKey}`}>
               {mode === "inspections" ? (
                 <>
                   <Select label="Inspection result" name="result">

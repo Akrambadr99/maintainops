@@ -485,6 +485,55 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await expect(
     page.getByRole("heading", { name: "Depot 100-hour service", exact: true }),
   ).toBeVisible();
+
+  await navigate(page, "Inspections");
+  await page
+    .getByRole("combobox", { name: "Inspection format", exact: true })
+    .selectOption("procedure");
+  await page
+    .getByRole("combobox", { name: "Asset", exact: true })
+    .selectOption({ label: "CP-001 — Commissioning pump" });
+  await page
+    .getByRole("combobox", { name: "Inspection procedure", exact: true })
+    .selectOption({ label: "Depot pump care" });
+  await page
+    .getByRole("combobox", { name: "Finding for Isolate pump", exact: true })
+    .selectOption("pass");
+  await page
+    .getByRole("combobox", {
+      name: "Finding for Measure seal wear",
+      exact: true,
+    })
+    .selectOption("fail");
+  await page
+    .getByLabel("Evidence for Measure seal wear", { exact: true })
+    .fill("Seal wear exceeds service tolerance");
+  await page
+    .getByLabel("Inspection summary", { exact: true })
+    .fill("Seal inspection requires follow-up service");
+  await page
+    .getByLabel("Follow-up work due date", { exact: true })
+    .fill("2026-12-20");
+  await page
+    .getByRole("button", { name: "Submit procedure inspection", exact: true })
+    .click();
+  await expect(
+    page.getByText("Inspection recorded with its procedure revision", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Corrective work order", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Originating inspection evidence",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText(/Measure seal wear: fail/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Measure seal wear: fail/)).toBeVisible();
   await navigate(page, "Overview");
   await page.getByLabel("Activity from").fill("2026-12-31");
   await page.getByLabel("Activity through").fill("2026-01-01");

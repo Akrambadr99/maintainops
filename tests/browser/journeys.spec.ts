@@ -136,7 +136,7 @@ test("failed inspection exposes its corrective work order", async ({
     .getByRole("link", { name: "Corrective work order", exact: true })
     .click();
   await expect(
-    page.getByText("Guard mount is loose and needs repair"),
+    page.getByText("Guard mount is loose and needs repair", { exact: true }),
   ).toBeVisible();
 });
 test("saved view restores filter and browser navigation remains usable", async ({

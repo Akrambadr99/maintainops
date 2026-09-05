@@ -71,6 +71,34 @@ function WorkContent({
         <a href={`#asset/${w.asset_id}`}>{w.asset}</a>
         <p>{w.completion_note}</p>
       </Panel>
+      {!!w.inspections?.length && (
+        <Panel title="Originating inspection evidence">
+          {w.inspections.map((i: RecordData) => (
+            <article key={i.id}>
+              <p>
+                {i.actor} / {i.created_at}: {i.notes}
+              </p>
+              {i.procedure_snapshot && (
+                <>
+                  <p>
+                    {i.procedure_snapshot.title} / revision{" "}
+                    {i.procedure_snapshot.version}
+                  </p>
+                  <ul>
+                    {i.procedure_snapshot.checks.map(
+                      (c: RecordData, n: number) => (
+                        <li key={n}>
+                          {c.label}: {c.passed ? "pass" : "fail"}. {c.note}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </>
+              )}
+            </article>
+          ))}
+        </Panel>
+      )}
       <WorkExecution work={w} manager={manager} writable={writable} />
       <Panel title="Execution schedule">
         <Empty items={w.bookings || []} />
