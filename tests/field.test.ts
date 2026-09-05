@@ -105,3 +105,110 @@ test("incident cannot resolve before corrective work completion", async () => {
     await f.close();
   }
 });
+
+test("cancelled corrective work can be replaced once while investigation and resolution remain traceable", async () => {
+  const f = await fixture();
+  try {
+    const c = await f.client();
+    const made = await c("/assets/cairo-a1/incidents", "POST", {
+      title: "Pump overload",
+      severity: "major",
+      dueDate: "2026-10-01",
+    });
+    const path = "/incidents/" + made.data.id,
+      old = "/work-orders/" + made.data.workOrderId;
+    expect(
+      (
+        await c(path, "PATCH", {
+          investigation: "Overload traced to bearing wear",
+          version: 1,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await c(path + "/corrective-work", "POST", {
+          dueDate: "2026-10-02",
+          version: 2,
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await c(old + "/transition", "POST", {
+          status: "cancelled",
+          version: 1,
+        })
+      ).status,
+    ).toBe(200);
+    const replacement = await c(path + "/corrective-work", "POST", {
+      dueDate: "2026-10-02",
+      version: 2,
+    });
+    expect(replacement.status).toBe(200);
+    expect(
+      (
+        await c(path + "/corrective-work", "POST", {
+          dueDate: "2026-10-02",
+          version: 2,
+        })
+      ).data.code,
+    ).toBe("STALE_VERSION");
+    const incident = (await c("/sites/cairo/incidents")).data.find(
+      (i: any) => i.id === made.data.id,
+    );
+    expect(incident.workHistory).toHaveLength(2);
+    expect(incident.investigation).toContain("bearing wear");
+    expect(incident.status).toBe("open");
+    const wid = "/work-orders/" + replacement.data.workOrderId;
+    let w = (await c(wid)).data;
+    await c(wid + "/transition", "POST", {
+      status: "in_progress",
+      version: w.version,
+    });
+    w = (await c(wid)).data;
+    await c(wid + "/checklist/" + w.checklist[0].id, "PATCH", {
+      done: true,
+      version: w.version,
+    });
+    w = (await c(wid)).data;
+    expect(
+      (
+        await c(wid + "/transition", "POST", {
+          status: "completed",
+          version: w.version,
+          note: "Bearing replaced and verified",
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (await c("/sites/cairo/incidents")).data.find(
+        (i: any) => i.id === made.data.id,
+      ).status,
+    ).toBe("open");
+    expect(
+      (
+        await c(path + "/resolve", "POST", {
+          resolution: "Root cause corrected",
+          version: 3,
+        })
+      ).status,
+    ).toBe(200);
+    const resolved = (await c("/sites/cairo/incidents")).data.find(
+      (i: any) => i.id === made.data.id,
+    );
+    expect(resolved.resolved_by).toBe("admin");
+    expect(resolved.resolved_at).toBeTruthy();
+    expect(
+      (
+        await c(path, "PATCH", {
+          investigation: "Overwrite closed record",
+          version: 4,
+        })
+      ).status,
+    ).toBe(409);
+    expect((await c(old)).data.incidents[0].status).toBe("resolved");
+  } finally {
+    await f.close();
+  }
+});

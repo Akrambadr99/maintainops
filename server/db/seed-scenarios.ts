@@ -146,6 +146,9 @@ export function seedScenarios(db: DB) {
         "Within the approved maintenance budget",
       );
   }
+  db.exec(
+    "INSERT OR IGNORE INTO incident_work_orders SELECT id,work_order_id FROM incidents WHERE work_order_id IS NOT NULL",
+  );
   for (const table of [
     "work_orders",
     "asset_history",

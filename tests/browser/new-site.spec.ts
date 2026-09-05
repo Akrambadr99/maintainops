@@ -340,4 +340,69 @@ test("empty site becomes operational through setup purchasing assignment schedul
       exact: true,
     }),
   ).toHaveCount(0);
+  await navigate(page, "Incidents");
+  await page.getByLabel("Incident title").fill("Depot vibration");
+  await page
+    .getByRole("combobox", { name: "Asset", exact: true })
+    .selectOption({ label: "CP-001 — Commissioning pump" });
+  await page.getByLabel("Corrective work due date").fill("2026-10-12");
+  await saved(page, "Report incident");
+  await page
+    .getByLabel("Investigation notes")
+    .fill("Vibration traced to loose mounting");
+  await saved(page, "Save investigation");
+  await page
+    .getByRole("link", { name: "Corrective work order", exact: true })
+    .click();
+  await page.getByLabel("Next status").selectOption("cancelled");
+  await page
+    .getByRole("button", { name: "Update status", exact: true })
+    .click();
+  await expect(page.getByText("cancelled", { exact: true })).toBeVisible();
+  await navigate(page, "Incidents");
+  await page.getByLabel("Replacement due date").fill("2026-10-13");
+  await page
+    .getByRole("button", { name: "Create replacement corrective work" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Create replacement corrective work" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "Corrective work order", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Update status", exact: true })
+    .click();
+  await expect(page.getByLabel("Next status")).toHaveValue("blocked");
+  await page
+    .getByRole("button", {
+      name: "Complete: Verify equipment is safe to return to service",
+    })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Undo: Verify equipment is safe to return to service",
+    }),
+  ).toBeVisible();
+  await page.getByLabel("Next status").selectOption("completed");
+  await page
+    .getByLabel("Completion note")
+    .fill("Mounting tightened and vibration checked.");
+  await page
+    .getByRole("button", { name: "Update status", exact: true })
+    .click();
+  await expect(page.getByText("completed", { exact: true })).toBeVisible();
+  await navigate(page, "Incidents");
+  await expect(
+    page.getByRole("button", { name: "Resolve incident" }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Resolution summary")
+    .fill("Loose mounting corrected and verified.");
+  await page.getByRole("button", { name: "Resolve incident" }).click();
+  await expect(
+    page.getByRole("button", { name: "Resolve incident" }),
+  ).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(/Resolved by Depot approver/)).toBeVisible();
 });

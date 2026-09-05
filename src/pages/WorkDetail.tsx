@@ -61,6 +61,12 @@ function WorkContent({
           {w.due_date}
         </p>
         <p>{w.description}</p>
+        {w.incidents?.map((i: RecordData) => (
+          <p key={i.id}>
+            Incident: {i.title} · {i.status}. Work completion does not resolve
+            the incident. <a href="#incidents">Review incident</a>
+          </p>
+        ))}
         <a href={`#asset/${w.asset_id}`}>{w.asset}</a>
         <p>{w.completion_note}</p>
       </Panel>

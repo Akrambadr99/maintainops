@@ -12,7 +12,7 @@ test("sessions require credentials and enforce site and organization boundaries"
     expect((await admin("/assets/external-a1")).status).toBe(404);
     expect((await admin("/sites")).data).toHaveLength(3);
     expect(f.db.prepare("SELECT count(*) AS n FROM migrations").get()).toEqual({
-      n: 12,
+      n: 13,
     });
   } finally {
     await f.close();

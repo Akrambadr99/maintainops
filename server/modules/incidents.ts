@@ -1,8 +1,18 @@
 import type { Express } from "express";
 import type { DB } from "../db/database";
 import { z } from "zod";
-import { date, text } from "../../shared/validation";
-import { endpoint, permit, site, one, rows, id, audit, Problem } from "../core";
+import { date, text, revision } from "../../shared/validation";
+import {
+  endpoint,
+  permit,
+  site,
+  one,
+  rows,
+  id,
+  audit,
+  Problem,
+  version,
+} from "../core";
 import { createOrder } from "./work-orders";
 export function incidents(app: Express, db: DB) {
   app.get(
@@ -11,9 +21,16 @@ export function incidents(app: Express, db: DB) {
       site(c, String(r.params.siteId));
       return rows(
         db,
-        "SELECT i.*,a.name AS asset FROM incidents i JOIN assets a ON a.id=i.asset_id WHERE i.site_id=? ORDER BY i.created_at DESC,i.id",
+        "SELECT i.*,a.name AS asset,w.status AS work_status,u.name AS owner,reporter.name AS reporter,resolver.name AS resolver FROM incidents i JOIN assets a ON a.id=i.asset_id LEFT JOIN work_orders w ON w.id=i.work_order_id LEFT JOIN users u ON u.id=w.assignee_id JOIN users reporter ON reporter.id=i.reported_by LEFT JOIN users resolver ON resolver.id=i.resolved_by WHERE i.site_id=? ORDER BY i.created_at DESC,i.id",
         r.params.siteId,
-      );
+      ).map((i) => ({
+        ...i,
+        workHistory: rows(
+          db,
+          "SELECT w.id,w.title,w.status,u.name AS assignee FROM incident_work_orders iw JOIN work_orders w ON w.id=iw.work_order_id LEFT JOIN users u ON u.id=w.assignee_id WHERE iw.incident_id=? ORDER BY w.created_at,w.id",
+          i.id,
+        ),
+      }));
     }),
   );
   app.post(
@@ -42,8 +59,82 @@ export function incidents(app: Express, db: DB) {
         db.prepare(
           "INSERT INTO incidents(id,site_id,asset_id,reported_by,title,severity,work_order_id) VALUES (?,?,?,?,?,?,?)",
         ).run(iid, a.site_id, a.id, c.user.id, b.title, b.severity, wid);
+        db.prepare("INSERT INTO incident_work_orders VALUES (?,?)").run(
+          iid,
+          wid,
+        );
         audit(c, a.site_id, "incident", iid, "reported");
         return { id: iid, workOrderId: wid };
+      })();
+    }),
+  );
+  app.patch(
+    "/api/incidents/:id",
+    endpoint(db, (c, r) => {
+      permit(c, ["admin", "manager"]);
+      const b = z
+        .object({
+          investigation: z.string().trim().min(5).max(5000),
+          version: revision,
+        })
+        .parse(r.body);
+      return db.transaction(() => {
+        const i = one(db, "SELECT * FROM incidents WHERE id=?", r.params.id);
+        site(c, i.site_id);
+        version(i, b.version);
+        if (i.status !== "open")
+          throw new Problem(
+            409,
+            "Resolved incidents retain their investigation record",
+          );
+        db.prepare(
+          "UPDATE incidents SET investigation=?,version=version+1 WHERE id=?",
+        ).run(b.investigation, i.id);
+        audit(c, i.site_id, "incident", i.id, "investigation_updated");
+        return { ok: true };
+      })();
+    }),
+  );
+  app.post(
+    "/api/incidents/:id/corrective-work",
+    endpoint(db, (c, r) => {
+      permit(c, ["admin", "manager"]);
+      const b = z.object({ dueDate: date, version: revision }).parse(r.body);
+      return db.transaction(() => {
+        const i = one(db, "SELECT * FROM incidents WHERE id=?", r.params.id);
+        site(c, i.site_id);
+        version(i, b.version);
+        if (
+          i.status !== "open" ||
+          !i.work_order_id ||
+          one(db, "SELECT status FROM work_orders WHERE id=?", i.work_order_id)
+            .status !== "cancelled"
+        )
+          throw new Problem(
+            409,
+            "Replacement work is only available for an open incident with cancelled corrective work",
+          );
+        const wid = createOrder(c, i.site_id, {
+          assetId: i.asset_id,
+          title: i.title,
+          description:
+            i.investigation || "Replacement incident corrective work",
+          priority: i.severity === "critical" ? "critical" : "high",
+          dueDate: b.dueDate,
+          estimatedHours: 1,
+        });
+        db.prepare("INSERT INTO incident_work_orders VALUES (?,?)").run(
+          i.id,
+          wid,
+        );
+        db.prepare(
+          "UPDATE incidents SET work_order_id=?,version=version+1 WHERE id=?",
+        ).run(wid, i.id);
+        audit(c, i.site_id, "incident", i.id, "corrective_work_replaced", {
+          previous: i.work_order_id,
+          workOrderId: wid,
+        });
+        return { workOrderId: wid };
       })();
     }),
   );
@@ -52,11 +143,15 @@ export function incidents(app: Express, db: DB) {
     endpoint(db, (c, r) => {
       permit(c, ["admin", "manager"]);
       const b = z
-        .object({ resolution: z.string().trim().min(5).max(5000) })
+        .object({
+          resolution: z.string().trim().min(5).max(5000),
+          version: revision.optional(),
+        })
         .parse(r.body);
       return db.transaction(() => {
         const i = one(db, "SELECT * FROM incidents WHERE id=?", r.params.id);
         site(c, i.site_id);
+        if (b.version !== undefined) version(i, b.version);
         if (i.status === "resolved")
           throw new Problem(409, "Incident already resolved");
         if (
@@ -69,8 +164,8 @@ export function incidents(app: Express, db: DB) {
             "Complete corrective work before resolving this incident",
           );
         db.prepare(
-          "UPDATE incidents SET status='resolved',resolution=? WHERE id=?",
-        ).run(b.resolution, i.id);
+          "UPDATE incidents SET status='resolved',resolution=?,resolved_at=CURRENT_TIMESTAMP,resolved_by=?,version=version+1 WHERE id=?",
+        ).run(b.resolution, c.user.id, i.id);
         audit(c, i.site_id, "incident", i.id, "resolved");
         return { ok: true };
       })();

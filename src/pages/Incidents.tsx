@@ -1,3 +1,5 @@
+import { useDraft } from "../lib/useDraft";
+import { ApiError, invalidateResources } from "../lib/api";
 import { RecordPicker } from "../components/RecordPicker";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
@@ -33,10 +35,53 @@ export function Incidents({
                   <p>
                     {i.asset} · {i.severity}
                   </p>
+                  <p>
+                    Reported by {i.reporter} · Current corrective owner:{" "}
+                    {i.owner || "Unassigned"} · Work status: {i.work_status}
+                  </p>
+                  <a href={`#asset/${i.asset_id}`}>View affected asset</a>{" "}
                   <a href={`#work-order/${i.work_order_id}`}>
                     Corrective work order
                   </a>
-                  {i.resolution && <p>{i.resolution}</p>}
+                  <p>{i.investigation}</p>
+                  {i.resolution && (
+                    <p>
+                      {i.resolution} · Resolved by{" "}
+                      {i.resolver || "Historical record"} {i.resolved_at || ""}
+                    </p>
+                  )}
+                  <details>
+                    <summary>Corrective work history</summary>
+                    {i.workHistory?.map((w: RecordData) => (
+                      <p key={w.id}>
+                        <a href={`#work-order/${w.id}`}>{w.title}</a> ·{" "}
+                        {w.status} · {w.assignee || "Unassigned"}
+                      </p>
+                    ))}
+                  </details>
+                  {i.status === "open" &&
+                    ["admin", "manager"].includes(user.role) && (
+                      <Investigation key={i.id} incident={i} />
+                    )}
+                  {i.status === "open" &&
+                    i.work_status === "cancelled" &&
+                    ["admin", "manager"].includes(user.role) && (
+                      <Form
+                        label="Create replacement corrective work"
+                        onSave={(f) =>
+                          api(`/incidents/${i.id}/corrective-work`, "POST", {
+                            dueDate: str(f, "dueDate"),
+                            version: i.version,
+                          })
+                        }
+                      >
+                        <Field
+                          label="Replacement due date"
+                          name="dueDate"
+                          type="date"
+                        />
+                      </Form>
+                    )}
                   {i.status === "open" &&
                     ["admin", "manager"].includes(user.role) && (
                       <Form
@@ -44,6 +89,7 @@ export function Incidents({
                         onSave={async (f) => {
                           await api(`/incidents/${i.id}/resolve`, "POST", {
                             resolution: str(f, "resolution"),
+                            version: i.version,
                           });
                           r.reload();
                         }}
@@ -86,5 +132,53 @@ export function Incidents({
         </Panel>
       )}
     </>
+  );
+}
+
+function Investigation({ incident }: { incident: RecordData }) {
+  const draft = useDraft(
+    { notes: incident.investigation as string },
+    incident.version,
+  );
+  return (
+    <div>
+      {draft.conflict && (
+        <p role="alert">
+          The incident changed. Your investigation draft is preserved; load the
+          latest record before retrying.
+        </p>
+      )}
+      <Form
+        label="Save investigation"
+        disabled={draft.conflict}
+        onSave={async () => {
+          try {
+            await api(`/incidents/${incident.id}`, "PATCH", {
+              investigation: draft.values.notes,
+              version: draft.baseVersion,
+            });
+            draft.accept(draft.values, draft.baseVersion + 1);
+          } catch (e) {
+            if (e instanceof ApiError && e.code === "STALE_VERSION")
+              invalidateResources();
+            throw e;
+          }
+        }}
+      >
+        <label>
+          Investigation notes
+          <textarea
+            required
+            minLength={5}
+            maxLength={5000}
+            value={draft.values.notes}
+            onChange={(e) => draft.update(() => ({ notes: e.target.value }))}
+          />
+        </label>
+      </Form>
+      {draft.conflict && (
+        <button onClick={draft.reset}>Load latest investigation</button>
+      )}
+    </div>
   );
 }
