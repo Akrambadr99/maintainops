@@ -64,6 +64,16 @@ function WorkContent({
         <a href={`#asset/${w.asset_id}`}>{w.asset}</a>
         <p>{w.completion_note}</p>
       </Panel>
+      <Panel title="Execution schedule">
+        <Empty items={w.bookings || []} />
+        {w.bookings?.map((b: RecordData) => (
+          <p key={b.id}>
+            {b.technician} · {new Date(b.starts_at).toLocaleString()} –{" "}
+            {new Date(b.ends_at).toLocaleString()}
+          </p>
+        ))}
+        <a href="#schedule">Manage technician schedule</a>
+      </Panel>
       <Panel title="Purchasing support">
         <Empty items={w.purchases || []} />
         {w.purchases?.map((p: RecordData) => (

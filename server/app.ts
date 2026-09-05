@@ -19,6 +19,7 @@ import { approvals } from "./modules/approvals";
 import { receiving } from "./modules/receiving";
 import { plans } from "./modules/plans";
 import { scheduling } from "./modules/scheduling";
+import { availability } from "./modules/availability";
 import { inspections } from "./modules/inspections";
 import { meters } from "./modules/meters";
 import { incidents } from "./modules/incidents";
@@ -63,6 +64,7 @@ export function createApp(db: DB) {
     receiving,
     plans,
     scheduling,
+    availability,
     inspections,
     meters,
     incidents,

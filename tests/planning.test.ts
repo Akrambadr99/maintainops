@@ -75,3 +75,79 @@ test("overlapping bookings reject while adjacent bookings succeed", async () => 
     await f.close();
   }
 });
+
+test("unavailability rescheduling and cancellation preserve cross-site capacity and revision integrity", async () => {
+  const f = await fixture();
+  try {
+    const c = await f.client();
+    const away = {
+      technicianId: "tech",
+      startsAt: "2026-10-01T08:00:00Z",
+      endsAt: "2026-10-01T12:00:00Z",
+      reason: "Training",
+    };
+    const absence = await c("/sites/cairo/unavailability", "POST", away);
+    expect(absence.status).toBe(200);
+    expect(
+      (await c("/work-orders/cairo-w1/bookings", "POST", away)).status,
+    ).toBe(409);
+    const made = await c("/work-orders/cairo-w1/bookings", "POST", {
+      startsAt: away.endsAt,
+      endsAt: "2026-10-01T13:00:00Z",
+    });
+    expect(made.status).toBe(200);
+    const path = "/bookings/" + made.data.id;
+    expect(
+      (
+        await c("/sites/cairo/unavailability", "POST", {
+          ...away,
+          startsAt: away.endsAt,
+          endsAt: "2026-10-01T14:00:00Z",
+        })
+      ).status,
+    ).toBe(409);
+    expect((await c(path, "PATCH", { ...away, version: 1 })).status).toBe(409);
+    expect(
+      (await c("/work-orders/cairo-w1")).data.bookings.find(
+        (b: any) => b.id === made.data.id,
+      ).version,
+    ).toBe(1);
+    const next = {
+      startsAt: "2026-10-01T14:00:00Z",
+      endsAt: "2026-10-01T15:00:00Z",
+      version: 1,
+    };
+    expect((await c(path, "PATCH", next)).status).toBe(200);
+    expect((await c(path, "PATCH", next)).data.code).toBe("STALE_VERSION");
+    expect((await c(path, "DELETE", { version: 1 })).status).toBe(409);
+    expect(
+      (await c("/work-orders/cairo-w1")).data.bookings.find(
+        (b: any) => b.id === made.data.id,
+      ).starts_at,
+    ).toBe("2026-10-01T14:00:00.000Z");
+    expect((await c(path, "DELETE", { version: 2 })).status).toBe(200);
+    expect((await c("/work-orders/cairo-w1")).data.bookings).toHaveLength(0);
+    expect(
+      (await c("/sites/cairo/unavailability/" + absence.data.id, "DELETE"))
+        .status,
+    ).toBe(200);
+    expect(
+      (await c("/work-orders/cairo-w1/bookings", "POST", away)).status,
+    ).toBe(200);
+    f.db
+      .prepare("DELETE FROM user_sites WHERE user_id=? AND site_id=?")
+      .run("tech", "cairo");
+    expect(
+      (await c("/work-orders/cairo-w1/bookings", "POST", next)).status,
+    ).toBe(404);
+    const viewer = await f.client("viewer");
+    expect(
+      (await viewer("/sites/cairo/unavailability", "POST", away)).status,
+    ).toBe(403);
+    expect((await c("/sites/leeds/unavailability", "POST", away)).status).toBe(
+      404,
+    );
+  } finally {
+    await f.close();
+  }
+});

@@ -204,6 +204,31 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await page.getByLabel("Start (device local time)").fill("2026-10-10T09:00");
   await page.getByLabel("End (device local time)").fill("2026-10-10T10:00");
   await saved(page, "Book technician");
+  await page
+    .getByRole("combobox", { name: "Unavailable technician", exact: true })
+    .selectOption({ label: "Depot mechanic" });
+  await page.getByLabel("Unavailable from").fill("2026-10-11T09:00");
+  await page.getByLabel("Unavailable until").fill("2026-10-11T12:00");
+  await page.getByLabel("Operational reason").fill("Safety training");
+  await saved(page, "Record unavailability");
+  await page
+    .getByRole("button", { name: "Reschedule booking", exact: true })
+    .click();
+  await page.getByLabel("Rescheduled start").fill("2026-10-11T09:00");
+  await page.getByLabel("Rescheduled end").fill("2026-10-11T10:00");
+  await page.getByRole("button", { name: "Save booking times" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Technician is unavailable during this period",
+  );
+  await expect(page.getByLabel("Rescheduled start")).toHaveValue(
+    "2026-10-11T09:00",
+  );
+  await page.getByLabel("Rescheduled start").fill("2026-10-10T11:00");
+  await page.getByLabel("Rescheduled end").fill("2026-10-10T12:00");
+  await page.getByRole("button", { name: "Save booking times" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+
   await expect(
     page.getByRole("link", { name: "Commission pump", exact: true }),
   ).toBeVisible();

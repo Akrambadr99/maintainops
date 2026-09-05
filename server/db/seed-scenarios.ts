@@ -54,7 +54,9 @@ export function seedScenarios(db: DB) {
       "manager",
       "Awaiting supplier confirmation. Keep the equipment isolated until replacement parts arrive.",
     );
-    db.prepare("INSERT INTO bookings VALUES (?,?,?,?,?)").run(
+    db.prepare(
+      "INSERT INTO bookings(id,work_order_id,technician_id,starts_at,ends_at) VALUES (?,?,?,?,?)",
+    ).run(
       `${sid}-booking`,
       `${sid}-w3`,
       sid === "cairo" ? "tech" : "tech2",

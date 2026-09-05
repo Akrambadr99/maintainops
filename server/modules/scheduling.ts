@@ -1,6 +1,13 @@
 import type { Express } from "express";
 import type { DB } from "../db/database";
 import { z } from "zod";
+import { revision } from "../../shared/validation";
+import {
+  timeWindow,
+  normalizedWindow,
+  schedulable,
+  checkBookingWindow,
+} from "./availability";
 import {
   endpoint,
   permit,
@@ -11,6 +18,7 @@ import {
   id,
   audit,
   Problem,
+  version,
 } from "../core";
 export function scheduling(app: Express, db: DB) {
   app.get(
@@ -36,34 +44,40 @@ export function scheduling(app: Express, db: DB) {
         editable(c, w);
         if (!w.assignee_id)
           throw new Problem(409, "Assign a technician before scheduling");
-        const start = new Date(b.startsAt).toISOString(),
-          end = new Date(b.endsAt).toISOString();
-        if (end <= start || Date.parse(end) - Date.parse(start) > 12 * 3600000)
-          throw new Problem(
-            400,
-            "Bookings must be positive and at most 12 hours",
-          );
-        if (
-          db
-            .prepare(
-              "SELECT 1 FROM bookings WHERE technician_id=? AND starts_at<? AND ends_at>?",
-            )
-            .get(w.assignee_id, end, start)
-        )
-          throw new Problem(
-            409,
-            "Technician already has an overlapping booking",
-          );
+        schedulable(c, w.site_id, w.assignee_id);
+        const { start, end } = normalizedWindow(b, 12);
+        checkBookingWindow(db, w.assignee_id, start, end);
         const bid = id();
-        db.prepare("INSERT INTO bookings VALUES (?,?,?,?,?)").run(
-          bid,
-          w.id,
-          w.assignee_id,
-          start,
-          end,
-        );
+        db.prepare(
+          "INSERT INTO bookings(id,work_order_id,technician_id,starts_at,ends_at) VALUES (?,?,?,?,?)",
+        ).run(bid, w.id, w.assignee_id, start, end);
         audit(c, w.site_id, "work_order", w.id, "scheduled", b);
         return { id: bid };
+      })();
+    }),
+  );
+  app.patch(
+    "/api/bookings/:id",
+    endpoint(db, (c, r) => {
+      permit(c, ["admin", "manager"]);
+      const input = timeWindow.extend({ version: revision }).parse(r.body);
+      return db.transaction(() => {
+        const b = one(db, "SELECT * FROM bookings WHERE id=?", r.params.id),
+          w = one(db, "SELECT * FROM work_orders WHERE id=?", b.work_order_id);
+        editable(c, w);
+        version(b, input.version);
+        schedulable(c, w.site_id, b.technician_id);
+        const { start, end } = normalizedWindow(input, 12);
+        checkBookingWindow(db, b.technician_id, start, end, b.id);
+        db.prepare(
+          "UPDATE bookings SET starts_at=?,ends_at=?,version=version+1 WHERE id=?",
+        ).run(start, end, b.id);
+        audit(c, w.site_id, "work_order", w.id, "rescheduled", {
+          bookingId: b.id,
+          previous: { start: b.starts_at, end: b.ends_at },
+          next: { start, end },
+        });
+        return { ok: true };
       })();
     }),
   );
@@ -71,14 +85,18 @@ export function scheduling(app: Express, db: DB) {
     "/api/bookings/:id",
     endpoint(db, (c, r) => {
       permit(c, ["admin", "manager"]);
-      const b = one(
-        db,
-        "SELECT b.*,w.site_id FROM bookings b JOIN work_orders w ON w.id=b.work_order_id WHERE b.id=?",
-        r.params.id,
-      );
-      site(c, b.site_id);
-      db.prepare("DELETE FROM bookings WHERE id=?").run(b.id);
-      audit(c, b.site_id, "work_order", b.work_order_id, "unscheduled");
+      return db.transaction(() => {
+        const b = one(
+          db,
+          "SELECT b.*,w.site_id FROM bookings b JOIN work_orders w ON w.id=b.work_order_id WHERE b.id=?",
+          r.params.id,
+        );
+        site(c, b.site_id);
+        version(b, revision.parse(r.body?.version));
+        db.prepare("DELETE FROM bookings WHERE id=?").run(b.id);
+        audit(c, b.site_id, "work_order", b.work_order_id, "unscheduled");
+        return { ok: true };
+      })();
     }),
   );
 }

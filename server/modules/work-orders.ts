@@ -99,6 +99,11 @@ export function workOrders(app: Express, db: DB) {
       return {
         ...w,
         materials: materialSummary(db, w.id),
+        bookings: rows(
+          db,
+          "SELECT b.*,u.name AS technician FROM bookings b JOIN users u ON u.id=b.technician_id WHERE work_order_id=? ORDER BY starts_at,b.id",
+          w.id,
+        ),
         purchases: rows(
           db,
           "SELECT p.id,p.status,s.name AS supplier FROM purchase_requests p JOIN suppliers s ON s.id=p.supplier_id WHERE p.work_order_id=? ORDER BY p.created_at,p.id",
