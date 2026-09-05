@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import type { DB } from "../db/database";
 import { z } from "zod";
+import { materialSummary } from "./material-planning";
 import { orderInput, pageQuery } from "../../shared/validation";
 import {
   endpoint,
@@ -97,6 +98,7 @@ export function workOrders(app: Express, db: DB) {
       site(c, w.site_id);
       return {
         ...w,
+        materials: materialSummary(db, w.id),
         purchases: rows(
           db,
           "SELECT p.id,p.status,s.name AS supplier FROM purchase_requests p JOIN suppliers s ON s.id=p.supplier_id WHERE p.work_order_id=? ORDER BY p.created_at,p.id",

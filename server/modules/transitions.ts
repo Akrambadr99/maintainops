@@ -2,6 +2,7 @@ import type { Express } from "express";
 import type { DB } from "../db/database";
 import { z } from "zod";
 import { revision } from "../../shared/validation";
+import { requireMaterials } from "./material-planning";
 import {
   endpoint,
   one,
@@ -32,6 +33,7 @@ export function transition(
     if (!allowed[w.status]?.includes(next))
       throw new Problem(409, "Invalid lifecycle transition");
     if (next === "completed") {
+      requireMaterials(c.db, wid);
       if (note.trim().length < 5)
         throw new Problem(400, "Describe the completed maintenance");
       if (

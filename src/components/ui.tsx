@@ -28,10 +28,12 @@ export function Form({
   onSave,
   children,
   label = "Save",
+  disabled = false,
 }: {
   onSave: (data: FormData) => Promise<unknown>;
   children: ReactNode;
   label?: string;
+  disabled?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -54,7 +56,7 @@ export function Form({
   }
   return (
     <form onSubmit={submit}>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy || disabled}>
         {children}
         <button type="submit">{busy ? "Saving…" : label}</button>
       </fieldset>

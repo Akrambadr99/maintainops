@@ -86,3 +86,16 @@ test("table selection changes only visible IDs and labels all controls", async (
   );
   expect(change).toHaveBeenCalledWith(new Set(["off-page", "a", "b"]));
 });
+
+test("accepted revisions stay visible while a delayed resource catches up", () => {
+  const view = renderHook(({ record, version }) => useDraft(record, version), {
+    initialProps: { record: { name: "Before" }, version: 1 },
+  });
+  act(() => view.result.current.accept({ name: "Saved" }, 2));
+  expect(view.result.current.values.name).toBe("Saved");
+  act(() => view.result.current.update((v) => ({ ...v, name: "Next edit" })));
+  expect(view.result.current.baseVersion).toBe(2);
+  expect(view.result.current.conflict).toBe(false);
+  view.rerender({ record: { name: "Saved" }, version: 2 });
+  expect(view.result.current.values.name).toBe("Next edit");
+});

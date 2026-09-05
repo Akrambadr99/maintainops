@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { WorkMaterials } from "./WorkMaterials";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
   Panel,
@@ -167,6 +168,12 @@ function WorkContent({
           </Form>
         </Panel>
       )}
+      <WorkMaterials
+        work={w}
+        parts={parts.data || []}
+        manager={manager}
+        writable={writable}
+      />
       <Panel title="Reserved parts">
         <Empty items={w.reservations} />
         {w.reservations.map((rs: RecordData) => (

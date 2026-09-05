@@ -101,6 +101,14 @@ test("empty site becomes operational through setup purchasing assignment schedul
     .selectOption({ label: "Depot mechanic" });
   await saved(page, "Assign technician");
   await page
+    .getByRole("combobox", { name: "Required part", exact: true })
+    .selectOption({ label: "Depot filter" });
+  await page.getByLabel("Required quantity", { exact: true }).fill("2");
+  await saved(page, "Set material requirement");
+  await expect(
+    page.getByRole("table", { name: "Work material requirements" }),
+  ).toContainText("Depot filter");
+  await page
     .getByRole("combobox", { name: "Part", exact: true })
     .selectOption({ label: "Depot filter (0 available)" });
   await page
@@ -181,6 +189,14 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await page.getByLabel("Quantity", { exact: true }).fill("2");
   await saved(page, "Reserve parts");
   await expect(page.getByText("Depot filter × 2")).toBeVisible();
+  await page
+    .getByLabel("Reserved quantity for Depot filter", { exact: true })
+    .fill("1");
+  await saved(page, "Update reservation for Depot filter");
+  await page
+    .getByLabel("Reserved quantity for Depot filter", { exact: true })
+    .fill("2");
+  await saved(page, "Update reservation for Depot filter");
   await navigate(page, "Technician schedule");
   await page
     .getByRole("combobox", { name: "Assigned work order", exact: true })

@@ -28,6 +28,21 @@ export function reserve(
       throw new Problem(400, "Parts must belong to the work order site");
     if (p.available < quantity)
       throw new Problem(409, "Insufficient available stock");
+    const requirement = c.db
+      .prepare(
+        "SELECT quantity FROM work_materials WHERE work_order_id=? AND part_id=?",
+      )
+      .get(wid, partId) as { quantity: number } | undefined;
+    if (requirement) {
+      const held = one(
+        c.db,
+        "SELECT COALESCE(sum(quantity),0) AS n FROM reservations WHERE work_order_id=? AND part_id=? AND status='reserved'",
+        wid,
+        partId,
+      ).n;
+      if (held + quantity > requirement.quantity)
+        throw new Problem(409, "Reservation exceeds required quantity");
+    }
     const rid = id();
     c.db
       .prepare(

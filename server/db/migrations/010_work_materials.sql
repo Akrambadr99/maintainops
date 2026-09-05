@@ -1,0 +1,1 @@
+CREATE TABLE work_materials(work_order_id TEXT NOT NULL REFERENCES work_orders(id),part_id TEXT NOT NULL REFERENCES parts(id),quantity INTEGER NOT NULL CHECK(quantity>0),PRIMARY KEY(work_order_id,part_id));

@@ -13,6 +13,7 @@ import { checklists } from "./modules/checklists";
 import { assignments } from "./modules/assignments";
 import { parts } from "./modules/parts";
 import { reservations } from "./modules/reservations";
+import { materialPlanning } from "./modules/material-planning";
 import { purchasing } from "./modules/purchasing";
 import { approvals } from "./modules/approvals";
 import { receiving } from "./modules/receiving";
@@ -56,6 +57,7 @@ export function createApp(db: DB) {
     assignments,
     parts,
     reservations,
+    materialPlanning,
     purchasing,
     approvals,
     receiving,
