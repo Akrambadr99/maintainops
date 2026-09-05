@@ -1,4 +1,212 @@
-import {api,useResource,type RecordData} from '../lib/api';
-import {Panel,State,Form,Field,Select,Action,Badge,str,num,Empty} from '../components/ui';
-export function WorkDetail({id,user}:{id:string;user:RecordData}){const r=useResource(`/work-orders/${id}`);return <State {...r}>{r.data&&<WorkContent w={r.data} user={user} reload={r.reload}/>}</State>;}
-function WorkContent({w,user,reload}:{w:RecordData;user:RecordData;reload:()=>void}){const team=useResource<RecordData[]>(`/sites/${w.site_id}/team`);const parts=useResource<RecordData[]>(`/sites/${w.site_id}/parts`);const manager=['admin','manager'].includes(user.role);const writable=!['completed','cancelled'].includes(w.status)&&(manager||(user.role==='technician'&&w.assignee_id===user.id));const act=async(path:string,method:string,body?:unknown)=>{await api(path,method,body);reload();parts.reload();};return <><Panel title={w.title}><p><Badge value={w.status}/> <Badge value={w.priority}/> · Due {w.due_date}</p><p>{w.description}</p><a href={`#asset/${w.asset_id}`}>{w.asset}</a><p>{w.completion_note}</p></Panel><Panel title="Checklist">{w.checklist.map((item:RecordData)=><div className="check" key={item.id}><span>{item.done?'✓':'○'} {item.label}</span>{writable&&<Action run={()=>act(`/work-orders/${w.id}/checklist/${item.id}`,'PATCH',{done:!item.done,version:w.version})}>{item.done?'Undo':'Complete'}: {item.label}</Action>}</div>)}{manager&&writable&&<Form label="Add checklist item" onSave={f=>act(`/work-orders/${w.id}/checklist`,'POST',{label:str(f,'label'),version:w.version})}><Field label="New checklist item" name="label"/></Form>}</Panel>{writable&&<Panel title="Lifecycle"><Form label="Update status" onSave={f=>act(`/work-orders/${w.id}/transition`,'POST',{status:str(f,'status'),note:str(f,'note'),version:w.version})}><Select label="Next status" name="status">{(w.status==='open'?['in_progress','cancelled']:w.status==='blocked'?['in_progress','cancelled']:['blocked','completed','cancelled']).map(s=><option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</Select><label>Completion note<textarea name="note" maxLength={5000}/></label></Form></Panel>}{manager&&writable&&<Panel title="Assignment"><Form label="Assign technician" onSave={f=>act(`/work-orders/${w.id}/assignment`,'POST',{assigneeId:str(f,'assigneeId')||null,version:w.version})}><Select label="Technician" name="assigneeId" value={w.assignee_id||''}><option value="">Unassigned</option>{team.data?.filter(t=>t.role!=='viewer').map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</Select></Form></Panel>}<Panel title="Reserved parts"><Empty items={w.reservations}/>{w.reservations.map((rs:RecordData)=><p key={rs.id}>{rs.name} × {rs.quantity} <Badge value={rs.status}/> {writable&&rs.status==='reserved'&&<Action run={()=>act(`/reservations/${rs.id}`,'DELETE')}>Release {rs.name}</Action>}</p>)}{writable&&<Form label="Reserve parts" onSave={f=>act(`/work-orders/${w.id}/reservations`,'POST',{partId:str(f,'partId'),quantity:num(f,'quantity')})}><Select label="Part" name="partId">{parts.data?.map(p=><option key={p.id} value={p.id}>{p.name} ({p.available} available)</option>)}</Select><Field name="quantity" label="Quantity" type="number" min="1" value={1}/></Form>}</Panel><Panel title="Comments"><Empty items={w.comments}/>{w.comments.map((c:RecordData)=><article key={c.id}><strong>{c.author}</strong><small>{c.created_at}</small><p>{c.body}</p></article>)}{user.role!=='viewer'&&<Form label="Post comment" onSave={f=>act(`/work-orders/${w.id}/comments`,'POST',{body:str(f,'body')})}><label>Comment<textarea name="body" required maxLength={5000}/></label></Form>}</Panel></>;}
+import { api, useResource, type RecordData } from "../lib/api";
+import {
+  Panel,
+  State,
+  Form,
+  Field,
+  Select,
+  Action,
+  Badge,
+  str,
+  num,
+  Empty,
+} from "../components/ui";
+export function WorkDetail({ id, user }: { id: string; user: RecordData }) {
+  const r = useResource(`/work-orders/${id}`);
+  return (
+    <State {...r}>
+      {r.data && <WorkContent w={r.data} user={user} reload={r.reload} />}
+    </State>
+  );
+}
+function WorkContent({
+  w,
+  user,
+  reload,
+}: {
+  w: RecordData;
+  user: RecordData;
+  reload: () => void;
+}) {
+  const team = useResource<RecordData[]>(`/sites/${w.site_id}/team`);
+  const parts = useResource<RecordData[]>(`/sites/${w.site_id}/parts`);
+  const manager = ["admin", "manager"].includes(user.role);
+  const writable =
+    !["completed", "cancelled"].includes(w.status) &&
+    (manager || (user.role === "technician" && w.assignee_id === user.id));
+  const act = async (path: string, method: string, body?: unknown) => {
+    await api(path, method, body);
+    reload();
+    parts.reload();
+  };
+  return (
+    <>
+      <Panel title={w.title}>
+        <p>
+          <Badge value={w.status} /> <Badge value={w.priority} /> · Due{" "}
+          {w.due_date}
+        </p>
+        <p>{w.description}</p>
+        <a href={`#asset/${w.asset_id}`}>{w.asset}</a>
+        <p>{w.completion_note}</p>
+      </Panel>
+      <Panel title="Checklist">
+        {w.checklist.map((item: RecordData) => (
+          <div className="check" key={item.id}>
+            <span>
+              {item.done ? "✓" : "○"} {item.label}
+            </span>
+            {writable && (
+              <Action
+                run={() =>
+                  act(`/work-orders/${w.id}/checklist/${item.id}`, "PATCH", {
+                    done: !item.done,
+                    version: w.version,
+                  })
+                }
+              >
+                {item.done ? "Undo" : "Complete"}: {item.label}
+              </Action>
+            )}
+          </div>
+        ))}
+        {manager && writable && (
+          <Form
+            label="Add checklist item"
+            onSave={(f) =>
+              act(`/work-orders/${w.id}/checklist`, "POST", {
+                label: str(f, "label"),
+                version: w.version,
+              })
+            }
+          >
+            <Field label="New checklist item" name="label" />
+          </Form>
+        )}
+      </Panel>
+      {writable && (
+        <Panel title="Lifecycle">
+          <Form
+            label="Update status"
+            onSave={(f) =>
+              act(`/work-orders/${w.id}/transition`, "POST", {
+                status: str(f, "status"),
+                note: str(f, "note"),
+                version: w.version,
+              })
+            }
+          >
+            <Select label="Next status" name="status">
+              {(w.status === "open"
+                ? ["in_progress", "cancelled"]
+                : w.status === "blocked"
+                  ? ["in_progress", "cancelled"]
+                  : ["blocked", "completed", "cancelled"]
+              ).map((s) => (
+                <option key={s} value={s}>
+                  {s.replaceAll("_", " ")}
+                </option>
+              ))}
+            </Select>
+            <label>
+              Completion note
+              <textarea name="note" maxLength={5000} />
+            </label>
+          </Form>
+        </Panel>
+      )}
+      {manager && writable && (
+        <Panel title="Assignment">
+          <Form
+            label="Assign technician"
+            onSave={(f) =>
+              act(`/work-orders/${w.id}/assignment`, "POST", {
+                assigneeId: str(f, "assigneeId") || null,
+                version: w.version,
+              })
+            }
+          >
+            <Select
+              label="Technician"
+              name="assigneeId"
+              value={w.assignee_id || ""}
+            >
+              <option value="">Unassigned</option>
+              {team.data
+                ?.filter((t) => t.role !== "viewer")
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+            </Select>
+          </Form>
+        </Panel>
+      )}
+      <Panel title="Reserved parts">
+        <Empty items={w.reservations} />
+        {w.reservations.map((rs: RecordData) => (
+          <p key={rs.id}>
+            {rs.name} × {rs.quantity} <Badge value={rs.status} />{" "}
+            {writable && rs.status === "reserved" && (
+              <Action run={() => act(`/reservations/${rs.id}`, "DELETE")}>
+                Release {rs.name}
+              </Action>
+            )}
+          </p>
+        ))}
+        {writable && (
+          <Form
+            label="Reserve parts"
+            onSave={(f) =>
+              act(`/work-orders/${w.id}/reservations`, "POST", {
+                partId: str(f, "partId"),
+                quantity: num(f, "quantity"),
+              })
+            }
+          >
+            <Select label="Part" name="partId">
+              {parts.data?.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.available} available)
+                </option>
+              ))}
+            </Select>
+            <Field
+              name="quantity"
+              label="Quantity"
+              type="number"
+              min="1"
+              value={1}
+            />
+          </Form>
+        )}
+      </Panel>
+      <Panel title="Comments">
+        <Empty items={w.comments} />
+        {w.comments.map((c: RecordData) => (
+          <article key={c.id}>
+            <strong>{c.author}</strong>
+            <small>{c.created_at}</small>
+            <p>{c.body}</p>
+          </article>
+        ))}
+        {user.role !== "viewer" && (
+          <Form
+            label="Post comment"
+            onSave={(f) =>
+              act(`/work-orders/${w.id}/comments`, "POST", {
+                body: str(f, "body"),
+              })
+            }
+          >
+            <label>
+              Comment
+              <textarea name="body" required maxLength={5000} />
+            </label>
+          </Form>
+        )}
+      </Panel>
+    </>
+  );
+}

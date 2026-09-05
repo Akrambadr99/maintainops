@@ -1,3 +1,96 @@
-import {api,useResource,type RecordData} from '../lib/api';
-import {Panel,State,Form,Field,Select,str,Empty,Badge} from '../components/ui';
-export function Incidents({siteId,user}:{siteId:string;user:RecordData}){const r=useResource<RecordData[]>(`/sites/${siteId}/incidents`),assets=useResource(`/sites/${siteId}/assets?limit=100`);return <><Panel title="Incident register"><State {...r}>{r.data&&<><Empty items={r.data}/>{r.data.map(i=><article key={i.id}><h3>{i.title} <Badge value={i.status}/></h3><p>{i.asset} · {i.severity}</p><a href={`#work-order/${i.work_order_id}`}>Corrective work order</a>{i.resolution&&<p>{i.resolution}</p>}{i.status==='open'&&['admin','manager'].includes(user.role)&&<Form label="Resolve incident" onSave={async f=>{await api(`/incidents/${i.id}/resolve`,'POST',{resolution:str(f,'resolution')});r.reload();}}><Field label="Resolution summary" name="resolution"/></Form>}</article>)}</>}</State></Panel>{user.role!=='viewer'&&<Panel title="Report an incident"><Form label="Report incident" onSave={async f=>{await api(`/assets/${str(f,'assetId')}/incidents`,'POST',{title:str(f,'title'),severity:str(f,'severity'),dueDate:str(f,'dueDate')});r.reload();}}><Field label="Incident title" name="title"/><Select label="Affected asset" name="assetId">{assets.data?.items.map((a:RecordData)=><option key={a.id} value={a.id}>{a.name}</option>)}</Select><Select label="Severity" name="severity"><option value="minor">Minor</option><option value="major">Major</option><option value="critical">Critical</option></Select><Field label="Corrective work due date" name="dueDate" type="date"/></Form></Panel>}</>;}
+import { api, useResource, type RecordData } from "../lib/api";
+import {
+  Panel,
+  State,
+  Form,
+  Field,
+  Select,
+  str,
+  Empty,
+  Badge,
+} from "../components/ui";
+export function Incidents({
+  siteId,
+  user,
+}: {
+  siteId: string;
+  user: RecordData;
+}) {
+  const r = useResource<RecordData[]>(`/sites/${siteId}/incidents`),
+    assets = useResource(`/sites/${siteId}/assets?limit=100`);
+  return (
+    <>
+      <Panel title="Incident register">
+        <State {...r}>
+          {r.data && (
+            <>
+              <Empty items={r.data} />
+              {r.data.map((i) => (
+                <article key={i.id}>
+                  <h3>
+                    {i.title} <Badge value={i.status} />
+                  </h3>
+                  <p>
+                    {i.asset} · {i.severity}
+                  </p>
+                  <a href={`#work-order/${i.work_order_id}`}>
+                    Corrective work order
+                  </a>
+                  {i.resolution && <p>{i.resolution}</p>}
+                  {i.status === "open" &&
+                    ["admin", "manager"].includes(user.role) && (
+                      <Form
+                        label="Resolve incident"
+                        onSave={async (f) => {
+                          await api(`/incidents/${i.id}/resolve`, "POST", {
+                            resolution: str(f, "resolution"),
+                          });
+                          r.reload();
+                        }}
+                      >
+                        <Field label="Resolution summary" name="resolution" />
+                      </Form>
+                    )}
+                </article>
+              ))}
+            </>
+          )}
+        </State>
+      </Panel>
+      {user.role !== "viewer" && (
+        <Panel title="Report an incident">
+          <Form
+            label="Report incident"
+            onSave={async (f) => {
+              await api(`/assets/${str(f, "assetId")}/incidents`, "POST", {
+                title: str(f, "title"),
+                severity: str(f, "severity"),
+                dueDate: str(f, "dueDate"),
+              });
+              r.reload();
+            }}
+          >
+            <Field label="Incident title" name="title" />
+            <Select label="Affected asset" name="assetId">
+              {assets.data?.items.map((a: RecordData) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </Select>
+            <Select label="Severity" name="severity">
+              <option value="minor">Minor</option>
+              <option value="major">Major</option>
+              <option value="critical">Critical</option>
+            </Select>
+            <Field
+              label="Corrective work due date"
+              name="dueDate"
+              type="date"
+            />
+          </Form>
+        </Panel>
+      )}
+    </>
+  );
+}
