@@ -61,7 +61,7 @@ export function Views() {
             <option value="assets">Assets</option>
           </Select>
           <Field label="Search text" name="q" required={false} />
-          <Select label="Work order status" name="status">
+          <Select label="Work order status" name="status" required={false}>
             <option value="">All</option>
             {["open", "in_progress", "blocked", "completed", "cancelled"].map(
               (s) => (

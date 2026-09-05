@@ -24,17 +24,24 @@ export function useResource<T = any>(path: string) {
     data: T | null;
     error: string;
     loading: boolean;
-  }>({ data: null, error: "", loading: true });
+    path: string;
+  }>({ data: null, error: "", loading: true, path: "" });
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     api<T>(path, "GET", undefined, controller.signal)
-      .then((data) => setState({ data, error: "", loading: false }))
+      .then((data) => {
+        if (!controller.signal.aborted)
+          setState({ data, error: "", loading: false, path });
+      })
       .catch((e) => {
         if (e.name !== "AbortError")
-          setState({ data: null, error: e.message, loading: false });
+          setState({ data: null, error: e.message, loading: false, path });
       });
     return () => controller.abort();
   }, [path, tick]);
-  return { ...state, reload: () => setTick((n) => n + 1) };
+  return {
+    ...(state.path === path ? state : { data: null, error: "", loading: true }),
+    reload: () => setTick((n) => n + 1),
+  };
 }

@@ -96,16 +96,18 @@ export function Select({
   name,
   children,
   value,
+  required = true,
 }: {
   label: string;
   name: string;
   children: ReactNode;
   value?: string;
+  required?: boolean;
 }) {
   return (
     <label>
       {label}
-      <select name={name} defaultValue={value} required>
+      <select name={name} defaultValue={value} required={required}>
         {children}
       </select>
     </label>

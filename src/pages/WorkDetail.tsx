@@ -88,6 +88,7 @@ function WorkContent({
         <Panel title="Lifecycle">
           <Form
             label="Update status"
+            key={w.status}
             onSave={(f) =>
               act(`/work-orders/${w.id}/transition`, "POST", {
                 status: str(f, "status"),
@@ -130,6 +131,7 @@ function WorkContent({
               label="Technician"
               name="assigneeId"
               value={w.assignee_id || ""}
+              required={false}
             >
               <option value="">Unassigned</option>
               {team.data

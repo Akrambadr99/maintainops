@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { api, useResource, type RecordData } from "./lib/api";
-import { Form, Field, State, str } from "./components/ui";
+import { Form, Field, State, str, Action } from "./components/ui";
 import { Assets } from "./pages/Assets";
 import { AssetDetail } from "./pages/AssetDetail";
 import { WorkOrders } from "./pages/WorkOrders";
@@ -100,7 +100,9 @@ function Workspace({
   logout: () => Promise<void>;
 }) {
   const sites = useResource<RecordData[]>("/sites");
-  const [chosen, setChosen] = useState("");
+  const [chosen, setChosen] = useState(
+    () => sessionStorage.getItem(`site:${user.id}`) || "",
+  );
   const hash = useSyncExternalStore(
     subscribe,
     () => window.location.hash.slice(1) || "reports",
@@ -184,7 +186,14 @@ function Workspace({
   }
   return (
     <div className="workspace">
-      <a className="skip" href="#main-content">
+      <a
+        className="skip"
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
         Skip to content
       </a>
       <aside>
@@ -217,6 +226,7 @@ function Workspace({
               value={siteId}
               onChange={(e) => {
                 setChosen(e.target.value);
+                sessionStorage.setItem(`site:${user.id}`, e.target.value);
                 if (["asset", "work-order"].includes(route))
                   window.location.hash = "reports";
               }}
@@ -232,7 +242,7 @@ function Workspace({
             <strong>{user.name}</strong>
             <small>{user.role}</small>
           </div>
-          <button onClick={() => void logout()}>Sign out</button>
+          <Action run={logout}>Sign out</Action>
         </header>
         <main id="main-content" tabIndex={-1}>
           <div className="page-heading">
