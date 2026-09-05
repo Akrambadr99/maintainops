@@ -4,15 +4,18 @@ export function Dialog({
   children,
   onClose,
   dirty = false,
+  busy = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   dirty?: boolean;
+  busy?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     titleId = useId();
   const close = () => {
+    if (busy) return;
     if (!dirty || window.confirm("Discard your unsaved changes?")) onClose();
   };
   useEffect(() => {
@@ -37,6 +40,7 @@ export function Dialog({
         <h2 id={titleId}>{title}</h2>
         <button
           type="button"
+          disabled={busy}
           className="secondary"
           onClick={close}
           aria-label={`Close ${title}`}

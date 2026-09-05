@@ -23,3 +23,13 @@ Next: use the shared primitives in asset editing and lifecycle management. Invar
 - [Odoo maintenance setup](https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/maintenance/maintenance_setup.html) and [maintenance requests](https://www.odoo.com/documentation/17.0/applications/inventory_and_mrp/maintenance/maintenance_requests.html): equipment, corrective/preventive requests and scheduling. MaintainOps has these baseline entities; deepen asset lifecycle, reusable procedures and assignment/schedule consistency rather than adding disconnected modules.
 
 Sources checked 2026-09-06. These are workflow references, not copied implementations or claims of equivalent scope. Reports must only use captured evidence; no invented downtime or financial metrics.
+
+## Asset lifecycle milestone
+
+Completed: managers edit persisted asset fields and site-local locations in an accessible dialog; failed saves preserve drafts, remote revisions require explicit recovery, close/reopen discards only confirmed unsaved edits, pending saves cannot be dismissed. Details expose related work and incidents, with separate resolution and completion states. Retirement checks open work, active plans and unresolved incidents; retired assets cannot resume preventive plans. Status changes are retained in asset history.
+
+Verified: `npm run check` (32 tests, typecheck, lint, production build); 9 existing Chromium journeys passed; the added empty-site asset journey passed separately after correcting its accessible-name locator. This journey creates site/location/asset through UI, injects a save failure, cancels/reopens, retires and reloads history. Full empty-site maintenance/procurement journey remains outstanding.
+
+Foundation commit `8925a58` pushed and remote SHA confirmed. Asset milestone being committed next; no source data reset. Node 20 validation and author-email verification remain outstanding.
+
+Next materials contract: managers create/edit multi-line drafts with one site and supplier; a different manager approves; stale revisions never overwrite; submitted/received lines are immutable; receipts add stock without reserving it; optional work links stay in-site and remain visible after work closes. Duplicate part lines are rejected to keep quantities unambiguous. Receiving, reservations and consumption remain distinct transactions. After procurement, deepen required-material quantities and execution scheduling.

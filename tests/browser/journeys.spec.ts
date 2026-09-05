@@ -265,3 +265,65 @@ test("keyboard skip link and retry after a failed read preserve navigation", asy
   await expect(page.getByRole("table")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("new site asset configuration supports failed edits, cancellation, retirement and reload", async ({
+  page,
+}) => {
+  await login(page);
+  await page.getByRole("link", { name: "Organization", exact: true }).click();
+  await page.getByLabel("Site name", { exact: true }).fill("New service depot");
+  await page.getByRole("button", { name: "Create site", exact: true }).click();
+  await expect(page.getByLabel("Operating site")).toContainText(
+    "New service depot",
+  );
+  await page
+    .getByLabel("Operating site")
+    .selectOption({ label: "New service depot" });
+  await page.getByLabel("New location name").fill("Workshop");
+  await page
+    .getByRole("button", { name: "Create location", exact: true })
+    .click();
+  await expect(page.getByText("Saved successfully").first()).toBeVisible();
+  await page.getByRole("link", { name: "Assets", exact: true }).click();
+  await expect(page.getByText("0 assets", { exact: true })).toBeVisible();
+  await page.getByLabel("Asset name", { exact: true }).fill("Depot pump");
+  await page.getByLabel("Asset tag").fill("DEPOT-001");
+  await page.getByLabel("Category", { exact: true }).fill("Pump");
+  await page
+    .getByRole("combobox", { name: "Location", exact: true })
+    .selectOption({ label: "Workshop" });
+  await page.getByRole("button", { name: "Create asset", exact: true }).click();
+  await page.getByRole("link", { name: "Depot pump", exact: true }).click();
+  await page.getByRole("button", { name: "Edit asset", exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Revised depot pump");
+  await page.route("**/api/assets/*", (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "Temporary save failure" }),
+        })
+      : route.continue(),
+  );
+  await page.getByRole("button", { name: "Save asset", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("Temporary save failure");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "Revised depot pump",
+  );
+  await page.unroute("**/api/assets/*");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Close Edit asset" }).click();
+  await page.getByRole("button", { name: "Edit asset", exact: true }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "Depot pump",
+  );
+  await page.getByLabel("Asset status").selectOption("retired");
+  await page.getByRole("button", { name: "Save asset", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.getByText("Asset status changed from operational to retired", {
+      exact: true,
+    }),
+  ).toBeVisible();
+});

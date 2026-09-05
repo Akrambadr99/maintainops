@@ -2,7 +2,17 @@ import type { Express } from "express";
 import type { DB } from "../db/database";
 import { z } from "zod";
 import { assetInput, pageQuery, revision } from "../../shared/validation";
-import { endpoint, site, permit, rows, one, id, audit, version } from "../core";
+import {
+  endpoint,
+  site,
+  permit,
+  rows,
+  one,
+  id,
+  audit,
+  version,
+  Problem,
+} from "../core";
 export function assets(app: Express, db: DB) {
   app.get(
     "/api/sites/:siteId/locations",
@@ -44,6 +54,16 @@ export function assets(app: Express, db: DB) {
       site(c, a.site_id);
       return {
         ...a,
+        workOrders: rows(
+          db,
+          "SELECT id,title,status,assignee_id,due_date FROM work_orders WHERE asset_id=? ORDER BY due_date,id",
+          a.id,
+        ),
+        incidents: rows(
+          db,
+          "SELECT id,title,status,work_order_id,resolution FROM incidents WHERE asset_id=? ORDER BY created_at DESC,id",
+          a.id,
+        ),
         history: rows(
           db,
           "SELECT * FROM asset_history WHERE asset_id=? ORDER BY created_at DESC,id DESC",
@@ -98,6 +118,25 @@ export function assets(app: Express, db: DB) {
         const a = one(db, "SELECT * FROM assets WHERE id=?", r.params.id);
         site(c, a.site_id);
         version(a, b.version);
+        if (b.status === "retired" && a.status !== "retired") {
+          const outstanding = one(
+            db,
+            `SELECT
+            (SELECT count(*) FROM work_orders WHERE asset_id=? AND status NOT IN ('completed','cancelled')) AS work,
+            (SELECT count(*) FROM maintenance_plans WHERE asset_id=? AND active=1) AS plans,
+            (SELECT count(*) FROM incidents WHERE asset_id=? AND status!='resolved') AS incidents`,
+            a.id,
+            a.id,
+            a.id,
+          );
+          if (outstanding.work || outstanding.plans || outstanding.incidents)
+            throw new Problem(
+              409,
+              "Finish or cancel outstanding work, pause preventive plans, and resolve incidents before retiring this asset.",
+              "ASSET_HAS_OBLIGATIONS",
+              outstanding,
+            );
+        }
         one(
           db,
           "SELECT id FROM locations WHERE id=? AND site_id=?",
@@ -117,7 +156,15 @@ export function assets(app: Express, db: DB) {
           a.id,
         );
         audit(c, a.site_id, "asset", a.id, "updated");
-        return { ok: true };
+        if (a.status !== b.status)
+          db.prepare(
+            "INSERT INTO asset_history(id,asset_id,summary) VALUES (?,?,?)",
+          ).run(
+            id(),
+            a.id,
+            `Asset status changed from ${a.status} to ${b.status}`,
+          );
+        return { ok: true, version: a.version + 1 };
       })();
     }),
   );

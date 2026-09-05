@@ -113,6 +113,15 @@ export function plans(app: Express, db: DB) {
         r.params.id,
       );
       site(c, p.site_id);
+      if (
+        b.active &&
+        one(db, "SELECT status FROM assets WHERE id=?", p.asset_id).status ===
+          "retired"
+      )
+        throw new Problem(
+          409,
+          "Reactivate the asset before resuming preventive maintenance",
+        );
       db.prepare("UPDATE maintenance_plans SET active=? WHERE id=?").run(
         Number(b.active),
         p.id,
