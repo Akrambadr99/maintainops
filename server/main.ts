@@ -1,3 +1,4 @@
+import "./env";
 import { resolve } from "node:path";
 import express from "express";
 import { openDatabase, migrate } from "./db/database";

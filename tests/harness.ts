@@ -1,11 +1,11 @@
 import { openDatabase, migrate } from "../server/db/database";
 import { seed } from "../server/db/seed";
 import { createApp } from "../server/app";
-export async function fixture(path = ":memory:") {
+export async function fixture(path = ":memory:", initialize = true) {
   const db = openDatabase(path);
   migrate(db);
   migrate(db);
-  seed(db, "Test-only-password-482");
+  if (initialize) seed(db, "Test-only-password-482");
   const server = createApp(db).listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address() as { port: number };

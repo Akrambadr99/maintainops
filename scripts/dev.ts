@@ -1,3 +1,4 @@
+import "../server/env";
 import { spawn } from "node:child_process";
 const children = [
   spawn(process.execPath, ["--import", "tsx", "server/main.ts"], {

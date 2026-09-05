@@ -1,3 +1,4 @@
+import "../env";
 import { openDatabase, migrate } from "./database";
 import { seed } from "./seed";
 const db = openDatabase();
