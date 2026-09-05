@@ -58,3 +58,65 @@ test("purchase line identity survives removal and failed saves preserve the mult
     expect.objectContaining({ partId: "p2", quantity: 7, unitCost: 240 }),
   ]);
 });
+
+test("purchase decisions remain disabled until the edited revision refresh completes", async () => {
+  const { Purchasing } = await import("../../src/pages/Purchasing");
+  const initial = {
+    id: "po",
+    supplier_id: "s1",
+    supplier: "Supplier",
+    requested_by: "admin",
+    requester: "Admin",
+    status: "draft",
+    version: 1,
+    lines: [
+      {
+        id: "line",
+        part_id: "p1",
+        part: "Filter",
+        quantity: 1,
+        received: 0,
+        unit_cost: 120,
+      },
+    ],
+    approvals: [],
+  };
+  const refreshed = deferred<Response>();
+  let edited = false;
+  const fetcher = vi.fn((url: string, init: RequestInit) => {
+    if (init.method === "PATCH") {
+      edited = true;
+      return Promise.resolve(response({ ok: true }));
+    }
+    if (url.endsWith("/purchases"))
+      return edited ? refreshed.promise : Promise.resolve(response([initial]));
+    return Promise.resolve(
+      response(
+        url.includes("/parts")
+          ? [{ id: "p1", name: "Filter", unit_cost: 120 }]
+          : url.includes("/suppliers")
+            ? [{ id: "s1", name: "Supplier" }]
+            : { items: [], total: 0 },
+      ),
+    );
+  });
+  vi.stubGlobal("fetch", fetcher);
+  render(<Purchasing siteId="site" user={{ id: "admin", role: "admin" }} />);
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Edit purchase draft" }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Save purchase changes" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Submit for approval" }),
+  ).toBeDisabled();
+  expect(screen.getByLabelText("Decision note")).toBeDisabled();
+  await act(async () =>
+    refreshed.resolve(response([{ ...initial, version: 2 }])),
+  );
+  expect(
+    screen.getByRole("button", { name: "Submit for approval" }),
+  ).toBeEnabled();
+  expect(screen.getByLabelText("Decision note")).toBeEnabled();
+});

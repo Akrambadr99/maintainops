@@ -30,137 +30,139 @@ export function Purchasing({
           {r.data && (
             <>
               <Empty items={r.data} />
-              {r.data.map((p) => (
-                <article key={p.id} id={`purchase-${p.id}`}>
-                  <h3>
-                    {p.supplier} <Badge value={p.status} />
-                  </h3>
-                  <p>Requested by {p.requester}</p>
-                  {p.work_order_id && (
-                    <p>
-                      Supports{" "}
-                      <a href={`#work-order/${p.work_order_id}`}>
-                        {p.work_title}
-                      </a>{" "}
-                      · {p.work_status}
-                    </p>
-                  )}
-                  {canManage &&
-                    p.status === "draft" &&
-                    (editing === p.id ? (
-                      <PurchaseEditor
-                        key={p.id}
-                        siteId={siteId}
-                        purchase={p}
-                        onSaved={() => {
-                          setEditing(null);
-                          r.reload();
-                        }}
-                        onCancel={() => setEditing(null)}
-                      />
-                    ) : (
-                      <button onClick={() => setEditing(p.id)}>
-                        Edit purchase draft
-                      </button>
-                    ))}
-                  <p>
-                    Receipts increase available stock; they do not reserve
-                    materials for work.
-                  </p>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Part</th>
-                        <th>Ordered</th>
-                        <th>Received</th>
-                        <th>Unit cost</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {p.lines.map((l: RecordData) => (
-                        <tr key={l.id}>
-                          <td>{l.part}</td>
-                          <td>{l.quantity}</td>
-                          <td>{l.received}</td>
-                          <td>{(l.unit_cost / 100).toFixed(2)}</td>
-                        </tr>
+              <fieldset disabled={r.refreshing} aria-busy={r.refreshing}>
+                {r.data.map((p) => (
+                  <article key={p.id} id={`purchase-${p.id}`}>
+                    <h3>
+                      {p.supplier} <Badge value={p.status} />
+                    </h3>
+                    <p>Requested by {p.requester}</p>
+                    {p.work_order_id && (
+                      <p>
+                        Supports{" "}
+                        <a href={`#work-order/${p.work_order_id}`}>
+                          {p.work_title}
+                        </a>{" "}
+                        · {p.work_status}
+                      </p>
+                    )}
+                    {canManage &&
+                      p.status === "draft" &&
+                      (editing === p.id ? (
+                        <PurchaseEditor
+                          key={p.id}
+                          siteId={siteId}
+                          purchase={p}
+                          onSaved={() => {
+                            setEditing(null);
+                            r.reload();
+                          }}
+                          onCancel={() => setEditing(null)}
+                        />
+                      ) : (
+                        <button onClick={() => setEditing(p.id)}>
+                          Edit purchase draft
+                        </button>
                       ))}
-                    </tbody>
-                  </table>
-                  {p.approvals.map((a: RecordData) => (
-                    <p key={a.id}>
-                      {a.actor}: {a.decision} — {a.note}
+                    <p>
+                      Receipts increase available stock; they do not reserve
+                      materials for work.
                     </p>
-                  ))}
-                  {canManage &&
-                    (p.status === "draft" ||
-                      (p.status === "submitted" &&
-                        p.requested_by !== user.id)) && (
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Part</th>
+                          <th>Ordered</th>
+                          <th>Received</th>
+                          <th>Unit cost</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {p.lines.map((l: RecordData) => (
+                          <tr key={l.id}>
+                            <td>{l.part}</td>
+                            <td>{l.quantity}</td>
+                            <td>{l.received}</td>
+                            <td>{(l.unit_cost / 100).toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {p.approvals.map((a: RecordData) => (
+                      <p key={a.id}>
+                        {a.actor}: {a.decision} — {a.note}
+                      </p>
+                    ))}
+                    {canManage &&
+                      (p.status === "draft" ||
+                        (p.status === "submitted" &&
+                          p.requested_by !== user.id)) && (
+                        <Form
+                          key={p.version}
+                          label={
+                            p.status === "draft"
+                              ? "Submit for approval"
+                              : "Record decision"
+                          }
+                          onSave={async (f) => {
+                            await api(`/purchases/${p.id}/decision`, "POST", {
+                              decision:
+                                p.status === "draft"
+                                  ? "submitted"
+                                  : str(f, "decision"),
+                              version: p.version,
+                              note: str(f, "note"),
+                            });
+                            r.reload();
+                          }}
+                        >
+                          {p.status === "submitted" && (
+                            <Select label="Decision" name="decision">
+                              <option value="approved">Approve</option>
+                              <option value="rejected">Reject</option>
+                            </Select>
+                          )}
+                          <Field label="Decision note" name="note" />
+                        </Form>
+                      )}
+                    {p.status === "submitted" && p.requested_by === user.id && (
+                      <p>A different manager must review this request.</p>
+                    )}
+                    {canManage && p.status === "approved" && (
                       <Form
                         key={p.version}
-                        label={
-                          p.status === "draft"
-                            ? "Submit for approval"
-                            : "Record decision"
-                        }
+                        label="Receive stock"
                         onSave={async (f) => {
-                          await api(`/purchases/${p.id}/decision`, "POST", {
-                            decision:
-                              p.status === "draft"
-                                ? "submitted"
-                                : str(f, "decision"),
+                          await api(`/purchases/${p.id}/receive`, "POST", {
+                            lineId: str(f, "lineId"),
+                            quantity: num(f, "quantity"),
                             version: p.version,
-                            note: str(f, "note"),
                           });
                           r.reload();
+                          parts.reload();
                         }}
                       >
-                        {p.status === "submitted" && (
-                          <Select label="Decision" name="decision">
-                            <option value="approved">Approve</option>
-                            <option value="rejected">Reject</option>
-                          </Select>
-                        )}
-                        <Field label="Decision note" name="note" />
+                        <Select label="Purchase line" name="lineId">
+                          {p.lines
+                            .filter((l: RecordData) => l.received < l.quantity)
+                            .map((l: RecordData) => (
+                              <option key={l.id} value={l.id}>
+                                {l.part} ({l.quantity - l.received} outstanding)
+                              </option>
+                            ))}
+                        </Select>
+                        <Field
+                          label="Receipt quantity"
+                          name="quantity"
+                          type="number"
+                          min="1"
+                          value={1}
+                        />
                       </Form>
                     )}
-                  {p.status === "submitted" && p.requested_by === user.id && (
-                    <p>A different manager must review this request.</p>
-                  )}
-                  {canManage && p.status === "approved" && (
-                    <Form
-                      key={p.version}
-                      label="Receive stock"
-                      onSave={async (f) => {
-                        await api(`/purchases/${p.id}/receive`, "POST", {
-                          lineId: str(f, "lineId"),
-                          quantity: num(f, "quantity"),
-                          version: p.version,
-                        });
-                        r.reload();
-                        parts.reload();
-                      }}
-                    >
-                      <Select label="Purchase line" name="lineId">
-                        {p.lines
-                          .filter((l: RecordData) => l.received < l.quantity)
-                          .map((l: RecordData) => (
-                            <option key={l.id} value={l.id}>
-                              {l.part} ({l.quantity - l.received} outstanding)
-                            </option>
-                          ))}
-                      </Select>
-                      <Field
-                        label="Receipt quantity"
-                        name="quantity"
-                        type="number"
-                        min="1"
-                        value={1}
-                      />
-                    </Form>
-                  )}
-                </article>
-              ))}
+                  </article>
+                ))}
+              </fieldset>
             </>
           )}
         </State>
