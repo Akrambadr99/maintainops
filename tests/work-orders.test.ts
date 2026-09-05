@@ -76,7 +76,7 @@ test("completion requires checklist and atomically consumes reservations once", 
     expect(
       f.db
         .prepare(
-          "SELECT count(*) AS n FROM reservations WHERE status='consumed'",
+          "SELECT count(*) AS n FROM reservations WHERE status='consumed' AND work_order_id='cairo-w1'",
         )
         .get(),
     ).toEqual({ n: 1 });
@@ -155,7 +155,11 @@ test("cancellation releases reserved stock and leaves asset history unchanged", 
         .available,
     ).toBe(3);
     expect(
-      f.db.prepare("SELECT count(*) AS n FROM asset_history").get(),
+      f.db
+        .prepare(
+          "SELECT count(*) AS n FROM asset_history WHERE work_order_id='cairo-w1'",
+        )
+        .get(),
     ).toEqual({ n: 0 });
   } finally {
     await f.close();

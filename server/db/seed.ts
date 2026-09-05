@@ -1,5 +1,6 @@
 import type { DB } from "./database";
 import { hashPassword } from "../auth";
+import { seedScenarios } from "./seed-scenarios";
 export function seed(db: DB, password: string) {
   if (password.length < 12)
     throw new Error("SEED_PASSWORD must contain at least 12 characters");
@@ -165,5 +166,6 @@ export function seed(db: DB, password: string) {
       "sales@mechanical.example",
       12,
     );
+    seedScenarios(db);
   })();
 }

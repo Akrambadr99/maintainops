@@ -70,7 +70,7 @@ test("overlapping bookings reject while adjacent bookings succeed", async () => 
       status: "cancelled",
       version: 1,
     });
-    expect((await c("/sites/cairo/schedule")).data).toHaveLength(1);
+    expect((await c("/sites/cairo/schedule")).data).toHaveLength(2);
   } finally {
     await f.close();
   }

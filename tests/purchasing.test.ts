@@ -104,7 +104,11 @@ test("invalid mixed-site lines roll back the entire draft", async () => {
       ).status,
     ).toBe(404);
     expect(
-      f.db.prepare("SELECT count(*) AS n FROM purchase_requests").get(),
+      f.db
+        .prepare(
+          "SELECT count(*) AS n FROM purchase_requests WHERE site_id='cairo'",
+        )
+        .get(),
     ).toEqual({ n: 0 });
   } finally {
     await f.close();
