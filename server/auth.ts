@@ -30,7 +30,6 @@ export function registerAuth(app: Express, db: DB) {
         throw new Problem(429, "Too many attempts. Try again in 15 minutes.");
       if (!limit || limit.until <= now)
         attempts.set(key, { count: 0, until: now + 900000 });
-      attempts.get(key)!.count++;
       const input = z
         .object({ email: z.email(), password: z.string().min(1).max(256) })
         .parse(req.body);
@@ -38,8 +37,10 @@ export function registerAuth(app: Express, db: DB) {
         .prepare("SELECT * FROM users WHERE email=? AND active=1")
         .get(input.email.toLowerCase()) as any;
       const fallback = "00000000000000000000000000000000:" + "00".repeat(64);
-      if (!verify(input.password, user?.password_hash || fallback) || !user)
+      if (!verify(input.password, user?.password_hash || fallback) || !user) {
+        attempts.get(key)!.count++;
         throw new Problem(401, "Invalid email or password");
+      }
       const token = randomBytes(32).toString("hex");
       db.prepare("DELETE FROM sessions WHERE expires_at<=?").run(now);
       db.prepare("INSERT INTO sessions VALUES (?,?,?)").run(
