@@ -84,6 +84,13 @@ function WorkContent({
         <a href="#purchases">Manage site purchases</a>
       </Panel>
       <Panel title="Checklist">
+        {w.procedure && (
+          <p>
+            Procedure snapshot: {w.procedure.title} · Revision{" "}
+            {w.procedure.version}. Later procedure revisions do not alter this
+            work.
+          </p>
+        )}
         {w.checklist.map((item: RecordData) => (
           <div className="check" key={item.id}>
             <span>

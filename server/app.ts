@@ -18,6 +18,7 @@ import { purchasing } from "./modules/purchasing";
 import { approvals } from "./modules/approvals";
 import { receiving } from "./modules/receiving";
 import { plans } from "./modules/plans";
+import { procedures } from "./modules/procedures";
 import { scheduling } from "./modules/scheduling";
 import { availability } from "./modules/availability";
 import { inspections } from "./modules/inspections";
@@ -63,6 +64,7 @@ export function createApp(db: DB) {
     approvals,
     receiving,
     plans,
+    procedures,
     scheduling,
     availability,
     inspections,

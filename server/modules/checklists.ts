@@ -14,8 +14,17 @@ export function checklists(app: Express, db: DB) {
         editable(c, w);
         version(w, b.version);
         db.prepare(
-          "INSERT INTO checklist_items(id,work_order_id,label) VALUES (?,?,?)",
-        ).run(id(), w.id, b.label);
+          "INSERT INTO checklist_items(id,work_order_id,label,position) VALUES (?,?,?,?)",
+        ).run(
+          id(),
+          w.id,
+          b.label,
+          one(
+            db,
+            "SELECT COALESCE(max(position),0)+1 AS n FROM checklist_items WHERE work_order_id=?",
+            w.id,
+          ).n,
+        );
         db.prepare("UPDATE work_orders SET version=version+1 WHERE id=?").run(
           w.id,
         );

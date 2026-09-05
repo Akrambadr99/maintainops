@@ -98,6 +98,12 @@ export function workOrders(app: Express, db: DB) {
       site(c, w.site_id);
       return {
         ...w,
+        procedure:
+          db
+            .prepare(
+              "SELECT title,version,steps FROM work_procedures WHERE work_order_id=?",
+            )
+            .get(w.id) || null,
         materials: materialSummary(db, w.id),
         bookings: rows(
           db,
@@ -111,7 +117,7 @@ export function workOrders(app: Express, db: DB) {
         ),
         checklist: rows(
           db,
-          "SELECT * FROM checklist_items WHERE work_order_id=? ORDER BY id",
+          "SELECT * FROM checklist_items WHERE work_order_id=? ORDER BY position,id",
           w.id,
         ),
         reservations: rows(

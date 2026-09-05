@@ -282,4 +282,62 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await expect(stock.getByRole("cell").nth(2)).toHaveText("0");
   await page.getByRole("button", { name: "Depot filter", exact: true }).click();
   await expect(page.getByText(/Maintenance consumption/)).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await login(page, "depot-manager@maintainops.test");
+  await navigate(page, "Preventive plans");
+  await page
+    .getByLabel("Procedure title", { exact: true })
+    .fill("Depot pump care");
+  await page
+    .getByLabel("Procedure steps (one per line)")
+    .fill("Isolate pump\nInspect seal");
+  await saved(page, "Create procedure");
+  await page
+    .getByLabel("Plan title", { exact: true })
+    .fill("Monthly depot care");
+  await page
+    .getByRole("combobox", { name: "Asset", exact: true })
+    .selectOption({ label: "CP-001 — Commissioning pump" });
+  await page
+    .getByRole("combobox", { name: "Plan procedure", exact: true })
+    .selectOption({ label: "Depot pump care (revision 1)" });
+  await page.getByLabel("First due date").fill("2026-12-01");
+  await saved(page, "Create plan");
+  await page.getByRole("button", { name: "Generate due work" }).click();
+  await page.getByRole("link", { name: "Generated work: 2026-12-01" }).click();
+  const generatedUrl = page.url();
+  await expect(
+    page.getByText(/Procedure snapshot: Depot pump care · Revision 1/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Complete: Inspect seal", exact: true }),
+  ).toBeVisible();
+  await navigate(page, "Preventive plans");
+  await page
+    .getByRole("button", { name: "Edit procedure", exact: true })
+    .click();
+  await page
+    .getByLabel("Revised procedure steps")
+    .fill("Isolate pump\nMeasure seal wear");
+  await page.getByRole("button", { name: "Save procedure revision" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByLabel("Generate through date").fill("2026-12-31");
+  await page.getByRole("button", { name: "Generate due work" }).click();
+  await page.getByRole("link", { name: "Generated work: 2026-12-31" }).click();
+  await expect(
+    page.getByRole("button", {
+      name: "Complete: Measure seal wear",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.goto(generatedUrl);
+  await expect(
+    page.getByRole("button", { name: "Complete: Inspect seal", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Complete: Measure seal wear",
+      exact: true,
+    }),
+  ).toHaveCount(0);
 });

@@ -143,7 +143,9 @@ export function seed(db: DB, password: string) {
         );
       }
       if (sid !== "external")
-        db.prepare("INSERT INTO maintenance_plans VALUES (?,?,?,?,?,?,1)").run(
+        db.prepare(
+          "INSERT INTO maintenance_plans(id,site_id,asset_id,title,interval_days,next_due,active) VALUES (?,?,?,?,?,?,1)",
+        ).run(
           `${sid}-pm`,
           sid,
           `${sid}-a1`,
