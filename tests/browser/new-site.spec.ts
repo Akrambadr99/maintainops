@@ -97,6 +97,13 @@ test("empty site becomes operational through setup purchasing assignment schedul
   ).toBeVisible();
   const workUrl = page.url();
   await page
+    .getByRole("button", { name: "Edit work plan", exact: true })
+    .click();
+  await page.getByLabel("Planned hours").fill("2");
+  await page.getByRole("button", { name: "Save work plan" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page
     .getByRole("combobox", { name: "Technician", exact: true })
     .selectOption({ label: "Depot mechanic" });
   await saved(page, "Assign technician");
@@ -237,6 +244,10 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await navigate(page, "Notifications");
   await expect(page.getByText("Assigned: Commission pump")).toBeVisible();
   await page.goto(workUrl);
+  await page.getByLabel("Actual minutes").fill("45");
+  await page.getByLabel("Labor note").fill("Installed new filter");
+  await page.getByRole("button", { name: "Record labor", exact: true }).click();
+  await expect(page.getByText("Labor recorded", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Assign technician" }),
   ).toHaveCount(0);
@@ -438,4 +449,20 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await expect(
     page.getByRole("heading", { name: "Depot 100-hour service", exact: true }),
   ).toBeVisible();
+  await navigate(page, "Overview");
+  await page.getByLabel("Activity from").fill("2026-12-31");
+  await page.getByLabel("Activity through").fill("2026-01-01");
+  await page.getByRole("button", { name: "Apply activity period" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Start date must not follow end date",
+  );
+  await page.getByLabel("Activity from").fill("2026-01-01");
+  await page.getByLabel("Activity through").fill("2026-12-31");
+  await page.getByRole("button", { name: "Apply activity period" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(
+    page
+      .getByText("Recorded labor minutes (excluding voided entries)")
+      .locator("xpath=following-sibling::dd[1]"),
+  ).toHaveText("45");
 });

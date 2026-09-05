@@ -58,7 +58,7 @@ export function transition(
           throw new Problem(409, "Reserved stock is no longer available");
         c.db
           .prepare(
-            "INSERT INTO stock_movements(id,part_id,quantity,reason,work_order_id,actor_id) VALUES (?,?,?,?,?,?)",
+            "INSERT INTO stock_movements(id,part_id,quantity,reason,work_order_id,actor_id,unit_cost) VALUES (?,?,?,?,?,?,?)",
           )
           .run(
             id(),
@@ -67,6 +67,8 @@ export function transition(
             "Maintenance consumption",
             wid,
             c.user.id,
+            one(c.db, "SELECT unit_cost FROM parts WHERE id=?", r.part_id)
+              .unit_cost,
           );
       }
       c.db

@@ -98,6 +98,11 @@ export function workOrders(app: Express, db: DB) {
       site(c, w.site_id);
       return {
         ...w,
+        labor: rows(
+          db,
+          "SELECT l.*,u.name AS actor FROM work_labor l JOIN users u ON u.id=l.actor_id WHERE work_order_id=? ORDER BY l.created_at,l.id",
+          w.id,
+        ),
         incidents: rows(
           db,
           "SELECT i.id,i.title,i.status FROM incident_work_orders iw JOIN incidents i ON i.id=iw.incident_id WHERE iw.work_order_id=? ORDER BY i.created_at,i.id",

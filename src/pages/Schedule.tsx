@@ -31,7 +31,7 @@ export function Schedule({
       <Panel title="Technician workload">
         <State {...report}>
           {report.data?.workload.map((t: RecordData) => (
-            <p key={t.name}>
+            <p key={t.id}>
               <strong>{t.name}</strong> · {t.orders} open assignments ·{" "}
               {t.hours} estimated hours
             </p>

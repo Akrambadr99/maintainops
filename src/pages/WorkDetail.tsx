@@ -1,3 +1,4 @@
+import { WorkExecution } from "./WorkExecution";
 import { useEffect } from "react";
 import { WorkMaterials } from "./WorkMaterials";
 import { api, useResource, type RecordData } from "../lib/api";
@@ -70,6 +71,7 @@ function WorkContent({
         <a href={`#asset/${w.asset_id}`}>{w.asset}</a>
         <p>{w.completion_note}</p>
       </Panel>
+      <WorkExecution work={w} manager={manager} writable={writable} />
       <Panel title="Execution schedule">
         <Empty items={w.bookings || []} />
         {w.bookings?.map((b: RecordData) => (

@@ -1,0 +1,2 @@
+CREATE TABLE work_labor(id TEXT PRIMARY KEY,work_order_id TEXT NOT NULL REFERENCES work_orders(id),actor_id TEXT NOT NULL REFERENCES users(id),minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 1440),note TEXT NOT NULL,request_key TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,voided_at TEXT,void_reason TEXT,UNIQUE(work_order_id,actor_id,request_key));
+ALTER TABLE stock_movements ADD COLUMN unit_cost INTEGER;
