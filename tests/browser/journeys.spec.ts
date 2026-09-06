@@ -96,6 +96,33 @@ test("open work retains execution attachments after a browser reload", async ({
     page.getByRole("link", { name: "alignment-note.txt", exact: true }),
   ).toBeVisible();
 });
+test("asset detail shows its persisted equipment parent", async ({ page }) => {
+  await login(page);
+  const headers = { origin: "http://127.0.0.1:3101" };
+  const parent = await page.request.post("/api/sites/cairo/assets", {
+    headers,
+    data: {
+      name: "Press line",
+      tag: "PRESS-LINE",
+      category: "Production line",
+      locationId: "cairo-loc1",
+    },
+  });
+  const child = await page.request.post("/api/sites/cairo/assets", {
+    headers,
+    data: {
+      name: "Press line motor",
+      tag: "PRESS-MOTOR",
+      category: "Motor",
+      locationId: "cairo-loc1",
+      parentAssetId: (await parent.json()).id,
+    },
+  });
+  await page.goto(`/#asset/${(await child.json()).id}`);
+  await expect(
+    page.getByRole("link", { name: "PRESS-LINE — Press line", exact: true }),
+  ).toBeVisible();
+});
 test("cross-site deep links display the actual record site", async ({
   page,
 }) => {

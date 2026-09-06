@@ -10,6 +10,7 @@ import {
   Empty,
   str,
 } from "../components/ui";
+import { RecordPicker } from "../components/RecordPicker";
 export function Assets({
   siteId,
   canManage,
@@ -51,6 +52,7 @@ export function Assets({
                     <th>Tag</th>
                     <th>Asset</th>
                     <th>Location</th>
+                    <th>Parent asset</th>
                     <th>Warranty</th>
                   </tr>
                 </thead>
@@ -62,6 +64,7 @@ export function Assets({
                         <a href={`#asset/${a.id}`}>{a.name}</a>
                       </td>
                       <td>{a.location}</td>
+                      <td>{a.parent_name ? `${a.parent_tag} — ${a.parent_name}` : "Top level"}</td>
                       <td>{a.warranty_until || "Not recorded"}</td>
                     </tr>
                   ))}
@@ -101,6 +104,7 @@ export function Assets({
                 locationId: str(f, "locationId"),
                 serial: str(f, "serial"),
                 warrantyUntil: str(f, "warrantyUntil") || null,
+                parentAssetId: str(f, "parentAssetId") || null,
               });
               resource.reload();
             }}
@@ -116,6 +120,7 @@ export function Assets({
               ))}
             </Select>
             <Field name="serial" label="Serial number" required={false} />
+            <RecordPicker siteId={siteId} name="parentAssetId" label="Parent asset" required={false} />
             <Field
               name="warrantyUntil"
               label="Warranty until"

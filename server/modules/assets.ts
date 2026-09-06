@@ -13,6 +13,20 @@ import {
   version,
   Problem,
 } from "../core";
+function parentAsset(db: DB, siteId: string, parentId: string | null, assetId?: string) {
+  if (!parentId) return;
+  const parent = one(db, "SELECT id,parent_asset_id,status FROM assets WHERE id=? AND site_id=?", parentId, siteId);
+  if (parent.status === "retired")
+    throw new Problem(409, "A retired asset cannot be a parent");
+  const seen = new Set<string>(assetId ? [assetId] : []);
+  let current: string | null = parent.id;
+  while (current) {
+    if (seen.has(current))
+      throw new Problem(409, "An asset cannot be placed below itself", "ASSET_HIERARCHY_CYCLE");
+    seen.add(current);
+    current = one(db, "SELECT parent_asset_id FROM assets WHERE id=?", current).parent_asset_id;
+  }
+}
 export function assets(app: Express, db: DB) {
   app.get(
     "/api/sites/:siteId/locations",
@@ -34,7 +48,7 @@ export function assets(app: Express, db: DB) {
       return {
         items: rows(
           db,
-          "SELECT a.*,l.name AS location FROM assets a JOIN locations l ON l.id=a.location_id WHERE a.site_id=? AND (a.name LIKE ? OR a.tag LIKE ?) ORDER BY a.tag LIMIT ? OFFSET ?",
+          "SELECT a.*,l.name AS location,p.name AS parent_name,p.tag AS parent_tag FROM assets a JOIN locations l ON l.id=a.location_id LEFT JOIN assets p ON p.id=a.parent_asset_id WHERE a.site_id=? AND (a.name LIKE ? OR a.tag LIKE ?) ORDER BY a.tag LIMIT ? OFFSET ?",
           ...args,
           q.limit,
           (q.page - 1) * q.limit,
@@ -54,6 +68,14 @@ export function assets(app: Express, db: DB) {
       site(c, a.site_id);
       return {
         ...a,
+        parent: a.parent_asset_id
+          ? one(db, "SELECT id,tag,name,status FROM assets WHERE id=?", a.parent_asset_id)
+          : null,
+        children: rows(
+          db,
+          "SELECT id,tag,name,status FROM assets WHERE parent_asset_id=? ORDER BY tag,id",
+          a.id,
+        ),
         workOrders: rows(
           db,
           "SELECT id,title,status,assignee_id,due_date FROM work_orders WHERE asset_id=? ORDER BY due_date,id",
@@ -85,10 +107,11 @@ export function assets(app: Express, db: DB) {
         b.locationId,
         sid,
       );
+      parentAsset(db, sid, b.parentAssetId);
       const aid = id();
       db.transaction(() => {
         db.prepare(
-          "INSERT INTO assets(id,site_id,location_id,tag,name,category,serial,warranty_until) VALUES (?,?,?,?,?,?,?,?)",
+          "INSERT INTO assets(id,site_id,location_id,tag,name,category,serial,warranty_until,parent_asset_id) VALUES (?,?,?,?,?,?,?,?,?)",
         ).run(
           aid,
           sid,
@@ -98,6 +121,7 @@ export function assets(app: Express, db: DB) {
           b.category,
           b.serial,
           b.warrantyUntil,
+          b.parentAssetId,
         );
         audit(c, sid, "asset", aid, "created");
       })();
@@ -118,21 +142,24 @@ export function assets(app: Express, db: DB) {
         const a = one(db, "SELECT * FROM assets WHERE id=?", r.params.id);
         site(c, a.site_id);
         version(a, b.version);
+        parentAsset(db, a.site_id, b.parentAssetId, a.id);
         if (b.status === "retired" && a.status !== "retired") {
           const outstanding = one(
             db,
             `SELECT
             (SELECT count(*) FROM work_orders WHERE asset_id=? AND status NOT IN ('completed','cancelled')) AS work,
             (SELECT count(*) FROM maintenance_plans WHERE asset_id=? AND active=1) AS plans,
-            (SELECT count(*) FROM incidents WHERE asset_id=? AND status!='resolved') AS incidents`,
+            (SELECT count(*) FROM incidents WHERE asset_id=? AND status!='resolved') AS incidents,
+            (SELECT count(*) FROM assets WHERE parent_asset_id=? AND status!='retired') AS children`,
+            a.id,
             a.id,
             a.id,
             a.id,
           );
-          if (outstanding.work || outstanding.plans || outstanding.incidents)
+          if (outstanding.work || outstanding.plans || outstanding.incidents || outstanding.children)
             throw new Problem(
               409,
-              "Finish or cancel outstanding work, pause preventive plans, and resolve incidents before retiring this asset.",
+              "Finish or cancel outstanding work, pause preventive plans, resolve incidents, and retire child assets before retiring this asset.",
               "ASSET_HAS_OBLIGATIONS",
               outstanding,
             );
@@ -144,7 +171,7 @@ export function assets(app: Express, db: DB) {
           a.site_id,
         );
         db.prepare(
-          "UPDATE assets SET name=?,tag=?,location_id=?,category=?,serial=?,warranty_until=?,status=?,version=version+1 WHERE id=?",
+          "UPDATE assets SET name=?,tag=?,location_id=?,category=?,serial=?,warranty_until=?,parent_asset_id=?,status=?,version=version+1 WHERE id=?",
         ).run(
           b.name,
           b.tag,
@@ -152,6 +179,7 @@ export function assets(app: Express, db: DB) {
           b.category,
           b.serial,
           b.warrantyUntil,
+          b.parentAssetId,
           b.status,
           a.id,
         );

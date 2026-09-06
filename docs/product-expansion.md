@@ -11,6 +11,7 @@ Implementation phases below are complete within the scope documented in capabili
 | Materials and planning | Multi-line editable purchasing; supported-work links; independent approval; partial receipt/returns/replacement; supplier editing/archive history; physical counts and completed transfers; reusable procedures and preventive snapshots; availability/rescheduling |
 | Field and operations | Incident investigation/replacement work and separate resolution; explicit meter thresholds; procedure inspection snapshots and linked findings; site/user/team access maintenance; paginated audit/inbox navigation; defined period reports |
 | Work evidence | Assigned execution users attach bounded, typed field evidence; authorized users download it later; closed work retains immutable attachment evidence |
+| Asset hierarchy | Same-site parent/child equipment records with cycle prevention, retirement protection and linked detail views |
 
 The newly configured-site browser journey creates its own site, location, team, manager, technician, asset, parts and supplier. It plans and assigns work, encounters shortage, requests multiple lines, switches roles for approval, receives/returns/replaces stock, adjusts reservations, schedules/reschedules, completes work as the technician and reconciles stock/history after reload. It then exercises procedure revision history, incident cancellation/replacement/resolution, threshold follow-up, structured inspection and audit navigation. Separate journeys exercise session revocation, physical counts/transfers, attachment persistence, failed saves, keyboard navigation and mobile layout.
 
@@ -19,6 +20,7 @@ The newly configured-site browser journey creates its own site, location, team, 
 - The attachment milestone adds two API regression tests for authorization, bounded content, audit provenance and closed-record retention.
 - Completed milestone: `cb05a60` (`feat: retain work execution attachments`). The exact commit passed `npm run check`: 25 test files / 67 tests, TypeScript, ESLint and the production build. The complete Chromium suite passed 14 journeys in 30.0 seconds.
 - The current suite contains 67 API/business/React tests and 14 Chromium journeys.
+- The asset-hierarchy extension passed TypeScript, ESLint, three focused API tests and its Chromium parent-detail journey; full-suite verification is the next delivery gate.
 - Formatting passes for the changed source and test files. The repository-wide formatting command still reports three unchanged baseline files (`src/lib/api.ts`, `src/pages/Purchasing.tsx`, and `tests/ui/interactions.test.tsx`); preserve them until their owning work is reviewed.
 - Pushed implementation milestones through `dd87801` passed Ubuntu CI on Node 20.19.5 and 24.16.0. Current-head CI and final clean-checkout results must be checked at handoff.
 - No operational seed data was reset during development. Fresh browser databases are isolated fixtures.

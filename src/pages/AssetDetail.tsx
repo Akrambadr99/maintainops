@@ -4,6 +4,7 @@ import { State, Panel, Badge, Empty } from "../components/ui";
 import { Dialog } from "../components/Dialog";
 import { DataTable } from "../components/DataTable";
 import { useDraft } from "../lib/useDraft";
+import { RecordPicker } from "../components/RecordPicker";
 
 export function AssetDetail({
   id,
@@ -49,6 +50,9 @@ function AssetContent({
           {asset.tag} · {asset.category} · <Badge value={asset.status} />
         </p>
         <p>
+          Parent: {asset.parent ? <a href={`#asset/${asset.parent.id}`}>{asset.parent.tag} — {asset.parent.name}</a> : "Top level"}
+        </p>
+        <p>
           Serial: {asset.serial || "Not recorded"} · Warranty:{" "}
           {asset.warranty_until || "Not recorded"}
         </p>
@@ -60,6 +64,10 @@ function AssetContent({
             </button>
           </div>
         )}
+      </Panel>
+      <Panel title="Child assets">
+        <Empty items={asset.children || []} />
+        {asset.children?.map((child: RecordData) => <p key={child.id}><a href={`#asset/${child.id}`}>{child.tag} — {child.name}</a> <Badge value={child.status} /></p>)}
       </Panel>
       <Panel title="Related work">
         <DataTable
@@ -140,6 +148,7 @@ function AssetEditor({
       locationId: asset.location_id as string,
       serial: asset.serial as string,
       warrantyUntil: (asset.warranty_until || "") as string,
+      parentAssetId: (asset.parent_asset_id || "") as string,
       status: asset.status as string,
     },
     asset.version,
@@ -223,6 +232,14 @@ function AssetEditor({
               </select>
             </label>
           </State>
+          <RecordPicker
+            siteId={asset.site_id}
+            name="parentAssetId"
+            label="Parent asset"
+            required={false}
+            initialRecord={asset.parent}
+            onChange={(parent) => change("parentAssetId", parent?.id || "")}
+          />
           <label>
             Asset status
             <select

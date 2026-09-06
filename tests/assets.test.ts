@@ -120,3 +120,73 @@ test("paused plans cannot be resumed for a retired asset", async () => {
     await f.close();
   }
 });
+
+test("asset hierarchies stay site-local, reject cycles, and protect active children", async () => {
+  const f = await fixture();
+  try {
+    const c = await f.client();
+    const create = async (tag: string, parentAssetId: string | null = null) =>
+      c("/sites/cairo/assets", "POST", {
+        name: tag,
+        tag,
+        category: "Drive train",
+        locationId: "cairo-loc1",
+        parentAssetId,
+      });
+    const parent = await create("LINE-01");
+    const child = await create("LINE-01-MOTOR", parent.data.id);
+    expect(child.status).toBe(200);
+    expect((await c(`/assets/${parent.data.id}`)).data.children).toMatchObject([
+      { id: child.data.id, tag: "LINE-01-MOTOR" },
+    ]);
+    expect((await c(`/assets/${child.data.id}`)).data.parent).toMatchObject({
+      id: parent.data.id,
+      tag: "LINE-01",
+    });
+    const parentRecord = (await c(`/assets/${parent.data.id}`)).data;
+    expect(
+      (
+        await c(`/assets/${parent.data.id}`, "PATCH", {
+          name: parentRecord.name,
+          tag: parentRecord.tag,
+          category: parentRecord.category,
+          locationId: parentRecord.location_id,
+          serial: parentRecord.serial,
+          warrantyUntil: parentRecord.warranty_until,
+          status: "retired",
+          parentAssetId: null,
+          version: parentRecord.version,
+        })
+      ).data.code,
+    ).toBe("ASSET_HAS_OBLIGATIONS");
+    const childRecord = (await c(`/assets/${child.data.id}`)).data;
+    expect(
+      (
+        await c(`/assets/${parent.data.id}`, "PATCH", {
+          name: parentRecord.name,
+          tag: parentRecord.tag,
+          category: parentRecord.category,
+          locationId: parentRecord.location_id,
+          serial: parentRecord.serial,
+          warrantyUntil: parentRecord.warranty_until,
+          status: parentRecord.status,
+          parentAssetId: child.data.id,
+          version: parentRecord.version,
+        })
+      ).data.code,
+    ).toBe("ASSET_HIERARCHY_CYCLE");
+    expect(
+      (
+        await c("/sites/leeds/assets", "POST", {
+          name: "Invalid cross-site child",
+          tag: "CROSS-PARENT",
+          category: "Motor",
+          locationId: "leeds-loc1",
+          parentAssetId: parent.data.id,
+        })
+      ).status,
+    ).toBe(404);
+  } finally {
+    await f.close();
+  }
+});

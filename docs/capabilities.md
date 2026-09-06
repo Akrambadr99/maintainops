@@ -19,6 +19,8 @@ Passwords use salted scrypt. Session tokens are random, stored as hashes, and ex
 
 Asset inventory supports server search and pagination. Register equipment at site-local locations, edit metadata with revision checks, retain drafts through failed/conflicting saves, and review related work, incidents and maintenance history. Retirement requires no open work, active plan or unresolved incident. Retired equipment cannot receive new work, plans, resumed plans or inspections.
 
+Assets may be placed below an active parent asset at the same site. The hierarchy is cycle-safe, visible from parent and child records, and prevents a parent from retiring while active direct children remain. Imports remain top-level because their stable six-column contract does not imply a hierarchy.
+
 Managers edit work planning fields while asset identity remains fixed. Assignment requires active eligible site membership. Work moves from open to in progress, can be blocked/resumed, and can be cancelled before completion. Completion requires checklist evidence and a maintenance note. Comments remain available after closure.
 
 Assigned technicians and managers may attach small PDF, JPEG, PNG, WebP or text execution evidence to open work. Attachments are persisted with a content hash, size, uploader and audit trail; they remain downloadable to currently authorized site users after closure. Upload is bounded to 350 KB per file and stored with the application database. Attachments are not a replacement for external document storage, malware scanning or enterprise retention policy.
