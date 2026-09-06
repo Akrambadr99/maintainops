@@ -238,6 +238,9 @@ test("relationship picker reaches newly imported assets beyond the first hundred
   await expect(
     page.getByRole("combobox", { name: "Asset", exact: true }),
   ).toContainText("EXTRA-104 — Extended pump 104");
+  await expect(
+    page.getByRole("combobox", { name: "Asset", exact: true }),
+  ).toBeEnabled();
   await page
     .getByRole("combobox", { name: "Asset", exact: true })
     .selectOption({ label: "EXTRA-104 — Extended pump 104" });

@@ -27,6 +27,7 @@ export function RecordPicker({
   const r = useResource<{ items: RecordData[]; total: number }>(
     `/sites/${siteId}/${kind}?limit=25&page=${page}&q=${encodeURIComponent(search)}`,
   );
+  const updatingOptions = q !== search || r.loading || r.refreshing;
   const eligible = (r.data?.items || []).filter((row) =>
     kind === "assets"
       ? row.status !== "retired"
@@ -56,6 +57,7 @@ export function RecordPicker({
           name={name}
           required={required}
           value={selected?.id || ""}
+          disabled={updatingOptions}
           onChange={(e) => {
             const next =
               options.find((row) => row.id === e.target.value) || null;
@@ -74,6 +76,9 @@ export function RecordPicker({
         </select>
       </label>
       {r.loading && <p role="status">Loading options…</p>}
+      {!r.loading && updatingOptions && (
+        <p className="subtle">Updating options…</p>
+      )}
       {r.error && (
         <p role="alert">
           {r.error}{" "}
