@@ -15,7 +15,7 @@ export class ErrorBoundary extends Component<
           <p role="alert">
             Your saved records are safe. Reload the application to recover.
           </p>
-          <button onClick={() => window.location.reload()}>
+          <button type="button" onClick={() => window.location.reload()}>
             Reload application
           </button>
         </main>

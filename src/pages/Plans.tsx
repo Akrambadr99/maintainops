@@ -57,7 +57,9 @@ export function Plans({
                     ))}
                   </ul>
                   {canManage && (
-                    <button onClick={() => setEditing(p.id)}>Edit plan</button>
+                    <button type="button" onClick={() => setEditing(p.id)}>
+                      Edit plan
+                    </button>
                   )}
                   {canManage && editing === p.id && (
                     <PlanEditor

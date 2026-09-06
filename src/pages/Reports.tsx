@@ -28,7 +28,7 @@ export function Reports({ siteId }: { siteId: string }) {
             Activity through
             <input name="to" type="date" defaultValue={period.to} />
           </label>
-          <button>Apply activity period</button>
+          <button type="submit">Apply activity period</button>
         </form>
       </Panel>
       <State {...r}>

@@ -77,6 +77,7 @@ export function Parts({
                     render: (p) => (
                       <>
                         <button
+                          type="button"
                           className="link"
                           onClick={() => setSelected(p.id)}
                         >
@@ -115,12 +116,14 @@ export function Parts({
                 {filtered.length} parts / page {currentPage} of {pages}
               </p>
               <button
+                type="button"
                 disabled={currentPage === 1}
                 onClick={() => setPage(currentPage - 1)}
               >
                 Previous parts
               </button>
               <button
+                type="button"
                 disabled={currentPage === pages}
                 onClick={() => setPage(currentPage + 1)}
               >

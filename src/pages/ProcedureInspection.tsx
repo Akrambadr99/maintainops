@@ -196,7 +196,7 @@ function Findings({
           />
         </label>
       </Form>
-      <button onClick={draft.reset}>
+      <button type="button" onClick={draft.reset}>
         Discard findings and reload procedure
       </button>
     </>

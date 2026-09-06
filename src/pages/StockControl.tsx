@@ -26,10 +26,10 @@ export function StockControl({
       </p>
       {canManage && (
         <>
-          <button onClick={() => setMode("count")}>
+          <button type="button" onClick={() => setMode("count")}>
             Record physical count
           </button>
-          <button onClick={() => setMode("transfer")}>
+          <button type="button" onClick={() => setMode("transfer")}>
             Transfer to another site
           </button>
         </>

@@ -23,7 +23,9 @@ export function WorkExecution({
   return (
     <>
       {manager && writable && (
-        <button onClick={() => setEditing(true)}>Edit work plan</button>
+        <button type="button" onClick={() => setEditing(true)}>
+          Edit work plan
+        </button>
       )}
       {manager && writable && editing && (
         <WorkPlanEditor work={work} onClose={() => setEditing(false)} />

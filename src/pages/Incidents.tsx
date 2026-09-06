@@ -222,7 +222,9 @@ function Investigation({ incident }: { incident: RecordData }) {
         </label>
       </Form>
       {draft.conflict && (
-        <button onClick={draft.reset}>Load latest investigation</button>
+        <button type="button" onClick={draft.reset}>
+          Load latest investigation
+        </button>
       )}
     </div>
   );

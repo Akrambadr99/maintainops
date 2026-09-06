@@ -153,6 +153,7 @@ function Timeline({
   return (
     <>
       <button
+        type="button"
         onClick={() => {
           setCursors([""]);
           r.reload();
@@ -214,12 +215,14 @@ function Timeline({
               Activity page {cursors.length} / up to 50 records per page
             </p>
             <button
+              type="button"
               disabled={cursors.length === 1 || r.refreshing}
               onClick={() => setCursors((v) => v.slice(0, -1))}
             >
               Newer activity
             </button>
             <button
+              type="button"
               disabled={!r.data.nextCursor || r.refreshing}
               onClick={() => setCursors((v) => [...v, r.data!.nextCursor!])}
             >

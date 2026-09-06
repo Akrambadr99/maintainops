@@ -21,11 +21,12 @@ export function Suppliers({ canManage }: { canManage: boolean }) {
                   </p>
                   <p>{s.active ? "Active" : "Archived"}</p>
                   {canManage && (
-                    <button onClick={() => setEditing(s.id)}>
+                    <button type="button" onClick={() => setEditing(s.id)}>
                       Edit {s.name}
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={() => setHistory(history === s.id ? null : s.id)}
                   >
                     Supplier change history

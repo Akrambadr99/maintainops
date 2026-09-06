@@ -74,7 +74,7 @@ export function Purchasing({
                             onCancel={() => setEditing(null)}
                           />
                         ) : (
-                          <button onClick={() => setEditing(p.id)}>
+                          <button type="button" onClick={() => setEditing(p.id)}>
                             Edit purchase draft
                           </button>
                         ))}

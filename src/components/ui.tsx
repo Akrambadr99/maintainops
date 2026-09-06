@@ -151,6 +151,7 @@ export function Action({
   return (
     <span className="action">
       <button
+        type="button"
         disabled={busy}
         onClick={async () => {
           setBusy(true);

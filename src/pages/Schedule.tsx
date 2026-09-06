@@ -57,7 +57,7 @@ export function Schedule({
                     {new Date(b.ends_at).toLocaleString()}
                   </p>
                   {canManage && (
-                    <button onClick={() => setEditing(b.id)}>
+                    <button type="button" onClick={() => setEditing(b.id)}>
                       Reschedule booking
                     </button>
                   )}

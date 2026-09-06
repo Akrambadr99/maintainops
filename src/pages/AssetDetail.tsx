@@ -55,7 +55,9 @@ function AssetContent({
         <a href="#assets">Back to inventory</a>
         {canManage && (
           <div className="button-row">
-            <button onClick={() => setEditing(true)}>Edit asset</button>
+            <button type="button" onClick={() => setEditing(true)}>
+              Edit asset
+            </button>
           </div>
         )}
       </Panel>

@@ -39,7 +39,7 @@ export function Procedures({
                   ))}
                 </ol>
                 {canManage && (
-                  <button onClick={() => setEditing(p.id)}>
+                  <button type="button" onClick={() => setEditing(p.id)}>
                     Edit procedure
                   </button>
                 )}

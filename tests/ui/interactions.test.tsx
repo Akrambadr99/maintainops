@@ -3,7 +3,7 @@ import { test, expect, vi } from "vitest";
 import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Dialog } from "../../src/components/Dialog";
-import { Form, Field } from "../../src/components/ui";
+import { Action, Form, Field } from "../../src/components/ui";
 import { WorkDetail } from "../../src/pages/WorkDetail";
 import { deferred, response, actorFixture } from "./fixtures";
 test("failed forms retain entered text and block repeated submissions while pending", async () => {
@@ -21,6 +21,19 @@ test("failed forms retain entered text and block repeated submissions while pend
   await act(async () => request.reject(new Error("Permission changed")));
   expect(screen.getByRole("alert")).toHaveTextContent("Permission changed");
   expect(screen.getByLabelText("Name")).toHaveValue("Keep my draft");
+});
+test("an action inside a form does not submit the surrounding draft", async () => {
+  const save = vi.fn(),
+    run = vi.fn().mockResolvedValue(undefined);
+  render(
+    <Form label="Save profile" onSave={save}>
+      <Field name="name" label="Name" />
+      <Action run={run}>Refresh preview</Action>
+    </Form>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Refresh preview" }));
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(save).not.toHaveBeenCalled();
 });
 test("dialog protects dirty content and restores its trigger on close", async () => {
   function Example() {

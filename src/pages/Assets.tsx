@@ -68,6 +68,7 @@ export function Assets({
               <Empty items={resource.data.items} />
               <div className="toolbar">
                 <button
+                  type="button"
                   disabled={page === 1}
                   onClick={() => setPage((p) => p - 1)}
                 >
@@ -75,6 +76,7 @@ export function Assets({
                 </button>
                 <span>Page {page}</span>
                 <button
+                  type="button"
                   disabled={page * 12 >= resource.data.total}
                   onClick={() => setPage((p) => p + 1)}
                 >

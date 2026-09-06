@@ -103,6 +103,7 @@ export function WorkOrders({
               <Empty items={r.data.items} />
               <div className="toolbar">
                 <button
+                  type="button"
                   disabled={page === 1}
                   onClick={() => setPage((p) => p - 1)}
                 >
@@ -110,6 +111,7 @@ export function WorkOrders({
                 </button>
                 <span>Page {page}</span>
                 <button
+                  type="button"
                   disabled={page * 12 >= r.data.total}
                   onClick={() => setPage((p) => p + 1)}
                 >

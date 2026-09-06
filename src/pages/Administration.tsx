@@ -154,6 +154,7 @@ function Users({ siteId, onChange }: { siteId: string; onChange: () => void }) {
                       .join(", ")}
                   </p>
                   <button
+                    type="button"
                     disabled={
                       sites.loading || !!sites.error || users.refreshing
                     }
