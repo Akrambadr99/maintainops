@@ -21,6 +21,8 @@ Asset inventory supports server search and pagination. Register equipment at sit
 
 Managers edit work planning fields while asset identity remains fixed. Assignment requires active eligible site membership. Work moves from open to in progress, can be blocked/resumed, and can be cancelled before completion. Completion requires checklist evidence and a maintenance note. Comments remain available after closure.
 
+Assigned technicians and managers may attach small PDF, JPEG, PNG, WebP or text execution evidence to open work. Attachments are persisted with a content hash, size, uploader and audit trail; they remain downloadable to currently authorized site users after closure. Upload is bounded to 350 KB per file and stored with the application database. Attachments are not a replacement for external document storage, malware scanning or enterprise retention policy.
+
 Material planning distinguishes required, reserved, available and consumed quantities. Explicit requirements gate completion; legacy work without requirements retains direct reservations. Reservation changes use revisions. Cancellation releases stock; completion consumes it exactly once in the transaction that records status and asset history. Closed work cannot accept new execution entries.
 
 Assigned technicians/managers record actual minutes with retry-safe submission keys. Managers void mistakes with a reason rather than delete evidence. Estimates, appointments and actual labor remain separate. Parts catalog values are captured when consumed; earlier unvalued movements remain unknown. No labor rates or total maintenance cost are inferred.

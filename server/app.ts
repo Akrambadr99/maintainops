@@ -37,6 +37,7 @@ import { reports } from "./modules/reports";
 import { views } from "./modules/views";
 import { csv } from "./modules/csv";
 import { administration } from "./modules/administration";
+import { attachments } from "./modules/attachments";
 export function createApp(db: DB) {
   const config = runtimeConfig();
   const app = express();
@@ -65,6 +66,7 @@ export function createApp(db: DB) {
     workOrders,
     transitions,
     execution,
+    attachments,
     supplierManagement,
     purchaseReturns,
     stockControl,

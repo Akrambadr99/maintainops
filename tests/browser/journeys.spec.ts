@@ -75,6 +75,27 @@ test("viewer can search assets but cannot access write forms", async ({
     1,
   );
 });
+test("open work retains execution attachments after a browser reload", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/#work-order/cairo-w2");
+  await page.getByLabel("Attachment").setInputFiles({
+    name: "alignment-note.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Alignment checked before restart."),
+  });
+  await page
+    .getByRole("button", { name: "Attach evidence", exact: true })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "alignment-note.txt", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("link", { name: "alignment-note.txt", exact: true }),
+  ).toBeVisible();
+});
 test("cross-site deep links display the actual record site", async ({
   page,
 }) => {

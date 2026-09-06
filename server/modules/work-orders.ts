@@ -150,6 +150,11 @@ export function workOrders(app: Express, db: DB) {
           "SELECT c.*,u.name AS author FROM comments c JOIN users u ON u.id=c.author_id WHERE work_order_id=? ORDER BY c.created_at,c.id",
           w.id,
         ),
+        attachments: rows(
+          db,
+          "SELECT a.id,a.file_name,a.mime_type,a.byte_size,a.sha256,a.created_at,u.name AS uploaded_by,a.uploaded_by AS uploaded_by_id FROM work_attachments a JOIN users u ON u.id=a.uploaded_by WHERE a.work_order_id=? ORDER BY a.created_at,a.id",
+          w.id,
+        ),
       };
     }),
   );

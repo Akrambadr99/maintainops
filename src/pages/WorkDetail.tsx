@@ -1,5 +1,5 @@
 import { WorkExecution } from "./WorkExecution";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { WorkMaterials } from "./WorkMaterials";
 import { api, useResource, type RecordData } from "../lib/api";
 import {
@@ -100,6 +100,7 @@ function WorkContent({
         </Panel>
       )}
       <WorkExecution work={w} manager={manager} writable={writable} />
+      <Attachments work={w} user={user} writable={writable} reload={reload} />
       <Panel title="Execution schedule">
         <Empty items={w.bookings || []} />
         {w.bookings?.map((b: RecordData) => (
@@ -293,5 +294,91 @@ function WorkContent({
         )}
       </Panel>
     </>
+  );
+}
+function Attachments({
+  work,
+  user,
+  writable,
+  reload,
+}: {
+  work: RecordData;
+  user: RecordData;
+  writable: boolean;
+  reload: () => void;
+}) {
+  const [message, setMessage] = useState("");
+  const remove = async (attachment: RecordData) => {
+    await api(`/attachments/${attachment.id}`, "DELETE");
+    reload();
+  };
+  return (
+    <Panel title="Execution attachments">
+      <p>
+        Attach up to 350 KB of PDF, JPEG, PNG, WebP, or text evidence. Closed
+        work retains its attachments.
+      </p>
+      <Empty items={work.attachments || []} />
+      {work.attachments?.map((attachment: RecordData) => {
+        const canRemove =
+          writable &&
+          (["admin", "manager"].includes(user.role) ||
+            attachment.uploaded_by_id === user.id);
+        return (
+          <p key={attachment.id}>
+            <a href={`/api/attachments/${attachment.id}/download`}>
+              {attachment.file_name}
+            </a>{" "}
+            · {attachment.mime_type} · {attachment.byte_size} bytes · uploaded
+            by {attachment.uploaded_by}
+            {canRemove && (
+              <Action run={() => remove(attachment)}>
+                Remove {attachment.file_name}
+              </Action>
+            )}
+          </p>
+        );
+      })}
+      {writable && (
+        <Form
+          label="Attach evidence"
+          onSave={async (form) => {
+            const file = form.get("attachment");
+            if (!(file instanceof File) || !file.size)
+              throw new Error("Choose a file to attach");
+            if (file.size > 350000)
+              throw new Error("Attachments must be 350 KB or smaller");
+            const contentBase64 = await new Promise<string>(
+              (resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () =>
+                  reject(new Error("Could not read the selected file"));
+                reader.onload = () =>
+                  resolve(String(reader.result).split(",")[1] || "");
+                reader.readAsDataURL(file);
+              },
+            );
+            await api(`/work-orders/${work.id}/attachments`, "POST", {
+              fileName: file.name,
+              mimeType: file.type || "text/plain",
+              contentBase64,
+            });
+            setMessage("Attachment added");
+            reload();
+          }}
+        >
+          <label>
+            Attachment
+            <input
+              name="attachment"
+              type="file"
+              accept="application/pdf,image/jpeg,image/png,image/webp,text/plain"
+              required
+            />
+          </label>
+        </Form>
+      )}
+      {message && <p role="status">{message}</p>}
+    </Panel>
   );
 }
