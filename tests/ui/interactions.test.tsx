@@ -3,7 +3,7 @@ import { test, expect, vi } from "vitest";
 import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Dialog } from "../../src/components/Dialog";
-import { Action, Form, Field } from "../../src/components/ui";
+import { Action, Form, Field, State } from "../../src/components/ui";
 import { WorkDetail } from "../../src/pages/WorkDetail";
 import { deferred, response, actorFixture } from "./fixtures";
 test("failed forms retain entered text and block repeated submissions while pending", async () => {
@@ -34,6 +34,15 @@ test("an action inside a form does not submit the surrounding draft", async () =
   await userEvent.click(screen.getByRole("button", { name: "Refresh preview" }));
   expect(run).toHaveBeenCalledTimes(1);
   expect(save).not.toHaveBeenCalled();
+});
+test("retained data announces when a shared resource is updating", () => {
+  render(
+    <State loading={false} error="" refreshing>
+      <p>Current records</p>
+    </State>,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Updating…");
+  expect(screen.getByText("Current records")).toBeVisible();
 });
 test("dialog protects dirty content and restores its trigger on close", async () => {
   function Example() {

@@ -4,11 +4,13 @@ export function State({
   error,
   children,
   reload,
+  refreshing = false,
 }: {
   loading: boolean;
   error: string;
   children: ReactNode;
   reload?: () => void;
+  refreshing?: boolean;
 }) {
   if (loading) return <p role="status">Loading…</p>;
   if (error)
@@ -22,7 +24,12 @@ export function State({
         )}
       </div>
     );
-  return <>{children}</>;
+  return (
+    <>
+      {refreshing && <p role="status">Updating…</p>}
+      {children}
+    </>
+  );
 }
 export function Form({
   onSave,
