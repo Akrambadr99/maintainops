@@ -159,7 +159,6 @@ test("asset hierarchies stay site-local, reject cycles, and protect active child
         })
       ).data.code,
     ).toBe("ASSET_HAS_OBLIGATIONS");
-    const childRecord = (await c(`/assets/${child.data.id}`)).data;
     expect(
       (
         await c(`/assets/${parent.data.id}`, "PATCH", {

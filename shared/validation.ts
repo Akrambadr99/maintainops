@@ -19,7 +19,13 @@ export const assetInput = z.object({
   category: text,
   serial: z.string().max(100).default(""),
   warrantyUntil: date.nullable().default(null),
-  parentAssetId: z.string().trim().min(1).max(200).nullable().default(null),
+  parentAssetId: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((value) => value || null)
+    .nullable()
+    .default(null),
 });
 export const orderInput = z.object({
   assetId: text,

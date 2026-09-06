@@ -62,7 +62,7 @@ Personal saved views restore supported asset/work filters at the current site. C
 ## Deployment and extension boundaries
 
 - SQLite synchronous transactions target one host. HA, distributed writes, network database files and production-volume capacity are unverified.
-- No SSO/MFA, self-service password recovery, email delivery, attachments, offline sync, webhooks or accounting integrations. Initial organization/bootstrap and production identity operations need deployment-specific hardening.
+- No SSO/MFA, self-service password recovery, email delivery, offline sync, webhooks or accounting integrations. Initial organization/bootstrap and production identity operations need deployment-specific hardening.
 - Asset/work selectors query paginated data. Several related directories and forms still load complete modest-sized lists. Tests cover a picker beyond 100 assets and audit pagination across 155 same-timestamp events; these are scenarios, not scalability certification.
 - One operational currency convention uses integer minor units. There is no currency conversion, tax accounting, invoice reconciliation or financial-ledger claim.
 - Site creation/timezone configuration, location creation, team maintenance and user access are supported. Site/location renaming, user profile management and per-team policy are optional extensions.

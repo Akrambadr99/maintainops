@@ -322,11 +322,12 @@ test("keyboard skip link and retry after a failed read preserve navigation", asy
     }),
   );
   await page.getByRole("link", { name: "Assets", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.getByRole("alert").filter({ hasText: "Maintenance read unavailable" }).first()).toContainText(
     "Maintenance read unavailable",
   );
   await page.unroute("**/api/sites/cairo/assets?*");
   await page.getByRole("button", { name: "Retry loading" }).click();
+  await page.getByRole("button", { name: "Retry options" }).click();
   await expect(page.getByRole("table")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });

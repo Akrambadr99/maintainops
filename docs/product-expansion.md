@@ -19,10 +19,10 @@ The newly configured-site browser journey creates its own site, location, team, 
 
 - The attachment milestone adds two API regression tests for authorization, bounded content, audit provenance and closed-record retention.
 - Completed milestone: `cb05a60` (`feat: retain work execution attachments`). The exact commit passed `npm run check`: 25 test files / 67 tests, TypeScript, ESLint and the production build. The complete Chromium suite passed 14 journeys in 30.0 seconds.
-- The current suite contains 67 API/business/React tests and 14 Chromium journeys.
-- The asset-hierarchy extension passed TypeScript, ESLint, three focused API tests and its Chromium parent-detail journey; full-suite verification is the next delivery gate.
+- Completed baseline repair: the hierarchy migration expectation, optional parent selection, and independent retry states now pass the full suite.
+- The current suite contains 68 API/business/React tests and 15 Chromium journeys. `npm run check` and the complete Chromium suite pass at the repaired head.
 - Formatting passes for the changed source and test files. The repository-wide formatting command still reports three unchanged baseline files (`src/lib/api.ts`, `src/pages/Purchasing.tsx`, and `tests/ui/interactions.test.tsx`); preserve them until their owning work is reviewed.
-- Pushed implementation milestones through `dd87801` passed Ubuntu CI on Node 20.19.5 and 24.16.0. Current-head CI and final clean-checkout results must be checked at handoff.
+- Pushed implementation milestones through `dd87801` passed Ubuntu CI on Node 20.19.5 and 24.16.0. Current-head CI must be checked at handoff.
 - No operational seed data was reset during development. Fresh browser databases are isolated fixtures.
 
 Important corrected findings: production JSX/runtime mismatch; unstable purchase-line ordering; actions enabled during purchase revision refresh; successful shared-network logins incorrectly exhausting the failure allowance; obsolete notification exposure after site revocation; positional seed inserts broken by additive migrations. Regression checks cover each relevant boundary. Test-selector corrections distinguish newly added provenance and labeled controls; they do not weaken product behavior assertions.
