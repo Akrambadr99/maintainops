@@ -17,7 +17,8 @@ The newly configured-site browser journey creates its own site, location, team, 
 ## Verification checkpoint
 
 - The attachment milestone adds two API regression tests for authorization, bounded content, audit provenance and closed-record retention.
-- The current suite contains 67 API/business/React tests and 14 Chromium journeys; re-run the full gates from the final commit at handoff.
+- Completed milestone: `cb05a60` (`feat: retain work execution attachments`). The exact commit passed `npm run check`: 25 test files / 67 tests, TypeScript, ESLint and the production build. The complete Chromium suite passed 14 journeys in 30.0 seconds.
+- The current suite contains 67 API/business/React tests and 14 Chromium journeys.
 - Formatting passes for the changed source and test files. The repository-wide formatting command still reports three unchanged baseline files (`src/lib/api.ts`, `src/pages/Purchasing.tsx`, and `tests/ui/interactions.test.tsx`); preserve them until their owning work is reviewed.
 - Pushed implementation milestones through `dd87801` passed Ubuntu CI on Node 20.19.5 and 24.16.0. Current-head CI and final clean-checkout results must be checked at handoff.
 - No operational seed data was reset during development. Fresh browser databases are isolated fixtures.
