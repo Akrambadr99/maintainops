@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 export type RecordData = Record<string, any>;
+const resourceCache = new Map<
+  string,
+  { data: unknown; expiresAt: number }
+>();
+const inFlightResources = new Map<string, Promise<unknown>>();
+const RESOURCE_CACHE_MS = 15_000;
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -11,6 +17,7 @@ export class ApiError extends Error {
   }
 }
 export function invalidateResources() {
+  resourceCache.clear();
   window.dispatchEvent(new Event("maintainops:data-changed"));
 }
 export async function api<T = any>(
@@ -48,6 +55,22 @@ export async function api<T = any>(
     invalidateResources();
   return data;
 }
+function readResource<T>(path: string, force = false) {
+  const existing = inFlightResources.get(path);
+  if (existing) return existing as Promise<T>;
+  const cached = resourceCache.get(path);
+  if (!force && cached && cached.expiresAt > Date.now())
+    return Promise.resolve(cached.data as T);
+  const request = api<T>(path).then((data) => {
+    resourceCache.set(path, {
+      data,
+      expiresAt: Date.now() + RESOURCE_CACHE_MS,
+    });
+    return data;
+  });
+  inFlightResources.set(path, request);
+  return request.finally(() => inFlightResources.delete(path));
+}
 export function useResource<T = any>(path: string | null) {
   const [state, setState] = useState<{
     data: T | null;
@@ -65,7 +88,7 @@ export function useResource<T = any>(path: string | null) {
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
-    api<T>(path, "GET", undefined, controller.signal)
+    readResource<T>(path, tick > 0)
       .then((data) => {
         if (!controller.signal.aborted)
           setState({ data, error: "", loading: false, path, tick });

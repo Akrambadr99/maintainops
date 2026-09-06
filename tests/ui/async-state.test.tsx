@@ -7,7 +7,12 @@ import {
   screen,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { api, useResource, ApiError } from "../../src/lib/api";
+import {
+  api,
+  useResource,
+  ApiError,
+  invalidateResources,
+} from "../../src/lib/api";
 import { useDraft } from "../../src/lib/useDraft";
 import { DataTable } from "../../src/components/DataTable";
 import { deferred, response } from "./fixtures";
@@ -29,6 +34,22 @@ test("late success and late failure cannot replace a newer resource", async () =
   await waitFor(() => expect(view.result.current.data?.name).toBe("Current"));
   await act(async () => first.resolve(response({ name: "Stale" })));
   expect(view.result.current.data?.name).toBe("Current");
+});
+test("resources share a short-lived response and reload after invalidation", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(response({ count: 1 }))
+    .mockResolvedValueOnce(response({ count: 2 }));
+  vi.stubGlobal("fetch", fetcher);
+  const first = renderHook(() => useResource<{ count: number }>("/shared"));
+  const second = renderHook(() => useResource<{ count: number }>("/shared"));
+  await waitFor(() => expect(first.result.current.data?.count).toBe(1));
+  await waitFor(() => expect(second.result.current.data?.count).toBe(1));
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  act(() => invalidateResources());
+  await waitFor(() => expect(first.result.current.data?.count).toBe(2));
+  await waitFor(() => expect(second.result.current.data?.count).toBe(2));
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });
 test("mutation invalidates visible resources and preserves structured errors", async () => {
   const fetcher = vi
