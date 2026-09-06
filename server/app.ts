@@ -1,3 +1,4 @@
+import { runtimeConfig } from "./config";
 import express from "express";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
@@ -37,7 +38,9 @@ import { views } from "./modules/views";
 import { csv } from "./modules/csv";
 import { administration } from "./modules/administration";
 export function createApp(db: DB) {
+  const config = runtimeConfig();
   const app = express();
+  app.set("trust proxy", config.trustProxy);
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(express.json({ limit: "600kb" }));
@@ -46,7 +49,7 @@ export function createApp(db: DB) {
     res.set("Cache-Control", "no-store");
     if (
       !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
-      req.get("origin") !== (process.env.APP_ORIGIN || "http://localhost:5173")
+      req.get("origin") !== config.origin
     )
       return next(new Problem(403, "Untrusted request origin"));
     next();

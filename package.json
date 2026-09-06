@@ -18,7 +18,8 @@
     "test:browser": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "db:backup": "tsx scripts/backup.ts",
-    "format:check": "prettier --check src server shared scripts tests *.ts *.json *.js index.html"
+    "format:check": "prettier --check src server shared scripts tests *.ts *.json *.js index.html",
+    "db:bootstrap": "tsx scripts/bootstrap.ts"
   },
   "dependencies": {
     "better-sqlite3": "12.9.0",
