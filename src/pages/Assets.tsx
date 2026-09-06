@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, useResource, type RecordData } from "../lib/api";
+import { useDebouncedValue } from "../lib/useDebouncedValue";
 import {
   Form,
   Field,
@@ -21,8 +22,9 @@ export function Assets({
         "",
     ),
     [page, setPage] = useState(1);
+  const search = useDebouncedValue(q);
   const resource = useResource(
-    `/sites/${siteId}/assets?q=${encodeURIComponent(q)}&page=${page}`,
+    `/sites/${siteId}/assets?q=${encodeURIComponent(search)}&page=${page}`,
   );
   const locations = useResource<RecordData[]>(`/sites/${siteId}/locations`);
   return (

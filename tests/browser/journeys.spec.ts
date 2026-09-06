@@ -226,6 +226,9 @@ test("relationship picker reaches newly imported assets beyond the first hundred
     .getByLabel("Title", { exact: true })
     .fill("Service the extended inventory");
   await page.getByLabel("Search asset options").fill("Extended pump 104");
+  await expect(
+    page.getByRole("combobox", { name: "Asset", exact: true }),
+  ).toContainText("EXTRA-104 — Extended pump 104");
   await page
     .getByRole("combobox", { name: "Asset", exact: true })
     .selectOption({ label: "EXTRA-104 — Extended pump 104" });

@@ -1,6 +1,7 @@
 import { RecordPicker } from "../components/RecordPicker";
 import { useState } from "react";
 import { api, useResource, type RecordData } from "../lib/api";
+import { useDebouncedValue } from "../lib/useDebouncedValue";
 import {
   Form,
   Field,
@@ -29,8 +30,9 @@ export function WorkOrders({
       ) || "",
     ),
     [page, setPage] = useState(1);
+  const search = useDebouncedValue(q);
   const r = useResource(
-    `/sites/${siteId}/work-orders?q=${encodeURIComponent(q)}&status=${status}&page=${page}`,
+    `/sites/${siteId}/work-orders?q=${encodeURIComponent(search)}&status=${status}&page=${page}`,
   );
   return (
     <>

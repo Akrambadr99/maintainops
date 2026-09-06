@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useResource, type RecordData } from "../lib/api";
+import { useDebouncedValue } from "../lib/useDebouncedValue";
 export function RecordPicker({
   siteId,
   kind = "assets",
@@ -22,8 +23,9 @@ export function RecordPicker({
   const [q, setQ] = useState(""),
     [page, setPage] = useState(1),
     [selected, setSelected] = useState<RecordData | null>(initialRecord);
+  const search = useDebouncedValue(q);
   const r = useResource<{ items: RecordData[]; total: number }>(
-    `/sites/${siteId}/${kind}?limit=25&page=${page}&q=${encodeURIComponent(q)}`,
+    `/sites/${siteId}/${kind}?limit=25&page=${page}&q=${encodeURIComponent(search)}`,
   );
   const eligible = (r.data?.items || []).filter((row) =>
     kind === "assets"

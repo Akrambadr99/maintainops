@@ -14,6 +14,7 @@ import {
   invalidateResources,
 } from "../../src/lib/api";
 import { useDraft } from "../../src/lib/useDraft";
+import { useDebouncedValue } from "../../src/lib/useDebouncedValue";
 import { DataTable } from "../../src/components/DataTable";
 import { deferred, response } from "./fixtures";
 test("late success and late failure cannot replace a newer resource", async () => {
@@ -34,6 +35,20 @@ test("late success and late failure cannot replace a newer resource", async () =
   await waitFor(() => expect(view.result.current.data?.name).toBe("Current"));
   await act(async () => first.resolve(response({ name: "Stale" })));
   expect(view.result.current.data?.name).toBe("Current");
+});
+test("debounced values wait for a pause before changing the active query", () => {
+  vi.useFakeTimers();
+  try {
+    const view = renderHook(({ value }) => useDebouncedValue(value, 250), {
+      initialProps: { value: "pump" },
+    });
+    view.rerender({ value: "pump seal" });
+    expect(view.result.current).toBe("pump");
+    act(() => vi.advanceTimersByTime(250));
+    expect(view.result.current).toBe("pump seal");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 test("resources share a short-lived response and reload after invalidation", async () => {
   const fetcher = vi
