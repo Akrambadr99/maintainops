@@ -518,6 +518,7 @@ dialog::backdrop {
 }
 .table-scroll {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 .table-scroll input[type="checkbox"] {
   width: 18px;
@@ -554,6 +555,9 @@ dialog::backdrop {
   gap: 10px;
 }
 @media (max-width: 750px) {
+  .panel table {
+    min-width: 580px;
+  }
   .detail-grid {
     grid-template-columns: 1fr;
   }

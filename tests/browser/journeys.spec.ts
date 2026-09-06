@@ -202,6 +202,15 @@ test("all modules render without browser errors and remain usable on mobile", as
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+  for (const name of ["Assets", "Work orders", "Organization"]) {
+    await page.getByRole("link", { name, exact: true }).first().click();
+    await expect(page.locator("table").first()).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  }
   expect(errors).toEqual([]);
 });
 
