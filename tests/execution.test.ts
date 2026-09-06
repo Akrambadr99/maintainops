@@ -90,6 +90,8 @@ test("planning revisions labor retries and captured valuation produce auditable 
       laborMinutes: 45,
       partsValue: 2 * unit,
       unvaluedMovements: 0,
+      recordedDowntimeMinutes: 0,
+      downtimeIncidents: 0,
     });
     expect(
       (await c("/sites/cairo/reports?from=2026-10-11")).data.activity

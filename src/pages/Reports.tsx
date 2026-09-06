@@ -49,12 +49,17 @@ export function Reports({ siteId }: { siteId: string }) {
                 <dd>{r.data.activity.partsValue}</dd>
                 <dt>Consumption movements without recorded valuation</dt>
                 <dd>{r.data.activity.unvaluedMovements}</dd>
+                <dt>Recorded downtime minutes in period</dt>
+                <dd>{r.data.activity.recordedDowntimeMinutes}</dd>
+                <dt>Resolved downtime incidents overlapping period</dt>
+                <dd>{r.data.activity.downtimeIncidents}</dd>
               </dl>
               <p>
                 Parts valuation uses catalog values captured at consumption, not
                 invoice totals. Historical missing values remain unknown. Labor
-                rates, taxes, downtime and total maintenance cost are not
-                inferred.
+                rates, taxes and total maintenance cost are not inferred.
+                Downtime is reported only when an incident records both its
+                start and end; time is apportioned to the selected UTC period.
               </p>
             </Panel>
             <div className="metrics">

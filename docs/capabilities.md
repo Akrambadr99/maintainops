@@ -6,12 +6,12 @@ MaintainOps is a persisted, production-oriented maintenance application for a mo
 
 Organizations are tenant boundaries. Administrators oversee their organization; managers, technicians and viewers require explicit site membership. Permissions are enforced in the backend. Administrators create sites and users and revise roles, active state and site memberships. Managers maintain their sites' locations and teams, including team names and membership. Administrators cannot change their own access. Removing assignment eligibility requires reassigning open work first; removing site access also removes obsolete team memberships and expires existing sessions. Historical actors remain intact. Team removal alone does not remove site access or change work ownership.
 
-| Role | Authority |
-| --- | --- |
-| Administrator | Organization-wide visibility, sites/users/access, and operational management |
-| Manager | Authorized-site assets, work planning, assignment, scheduling, inventory, procurement, procedures, field operations and teams |
-| Technician | Site reads and field reports; execution, labor and reservations on their assigned open work; comments |
-| Viewer | Site reads, personal saved views and accessible notification read state |
+| Role          | Authority                                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Administrator | Organization-wide visibility, sites/users/access, and operational management                                                  |
+| Manager       | Authorized-site assets, work planning, assignment, scheduling, inventory, procurement, procedures, field operations and teams |
+| Technician    | Site reads and field reports; execution, labor and reservations on their assigned open work; comments                         |
+| Viewer        | Site reads, personal saved views and accessible notification read state                                                       |
 
 Passwords use salted scrypt. Session tokens are random, stored as hashes, and expire after eight hours. Cookies are HttpOnly and SameSite=Strict; production mode requires Secure cookies. Writes require the configured exact Origin. The in-process limiter counts failed authentication; successful shared-network sign-ins do not exhaust that allowance.
 
@@ -43,7 +43,7 @@ Managers record technician unavailability, schedule assigned work, reschedule wi
 
 Quick inspections remain available. Procedure inspections capture every pass/fail finding, failed-item evidence, actor and immutable procedure snapshot. Any failure creates one linked corrective order; work details display its originating evidence. Retry keys prevent duplicate inspections/work after response loss. A later procedure revision requires explicit review before an in-progress inspection is submitted.
 
-Incidents retain investigation notes and all corrective-work links. Cancelled corrective work can be replaced; ownership follows current work assignment. Work completion never resolves the incident automatically. Managers separately record resolution after corrective work completes; resolution authorship and history persist.
+Incidents retain investigation notes and all corrective-work links. Operators may record the actual start of an equipment outage when reporting it. Cancelled corrective work can be replaced; ownership follows current work assignment. Work completion never resolves the incident automatically. Managers separately record resolution after corrective work completes; resolution authorship and history persist. An outage requires an explicit end before resolution; only resolved, fully recorded outage intervals contribute to the UTC-period downtime report, apportioned where they overlap the selected dates. Availability and downtime are therefore captured evidence, not inferred metrics.
 
 Meters represent cumulative operating hours. Historical readings must fit surrounding readings, and future/duplicate times are rejected. Managers may configure explicit one-time thresholds. The first new qualifying reading creates and links work transactionally; later readings or disable/re-enable do not duplicate it. Configuration does not retrospectively trigger old readings. No rule means no automatic work. Resets and alternative units are outside scope.
 
@@ -51,7 +51,7 @@ Meters represent cumulative operating hours. Historical readings must fit surrou
 
 Comments notify another assigned technician; assignments create notifications. Inbox reads and read-state mutations recheck current site access. Inaccessible historical notifications remain stored but are hidden after revocation. The inbox supports unread filtering. Inbox/audit UI uses timestamp/id cursor pages of 50; Refresh latest returns to the newest page. Existing API consumers may request the bounded recent-array response. Audit filters, before/after evidence and record links support investigation.
 
-Current work counts, overdue work, low-stock attention and estimated workload are live snapshots. Overdue means unfinished work due before today's date at the site's configured timezone. Activity filters use inclusive UTC calendar dates for completed work, recorded labor excluding voids, consumed quantities and captured parts valuation. Voids are corrections to the current view of historical activity, not an immutable period close. Reports do not infer downtime, taxes, invoices, labor costs or uptime.
+Current work counts, overdue work, low-stock attention and estimated workload are live snapshots. Overdue means unfinished work due before today's date at the site's configured timezone. Activity filters use inclusive UTC calendar dates for completed work, recorded labor excluding voids, consumed quantities and captured parts valuation. Voids are corrections to the current view of historical activity, not an immutable period close. Reports do not infer taxes, invoices, labor costs or uptime.
 
 Personal saved views restore supported asset/work filters at the current site. CSV exports the complete site's asset inventory; create-only imports accept six documented columns and up to 500 rows, with whole-batch rollback. Formula-leading values are escaped for spreadsheet safety and require review before round-trip import.
 

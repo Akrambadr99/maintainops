@@ -106,6 +106,65 @@ test("incident cannot resolve before corrective work completion", async () => {
   }
 });
 
+test("recorded incident downtime is closed explicitly and reported only for overlapping resolved intervals", async () => {
+  const f = await fixture();
+  try {
+    const c = await f.client();
+    const incident = await c("/assets/cairo-a1/incidents", "POST", {
+      title: "Cooling system outage",
+      severity: "critical",
+      dueDate: "2026-09-15",
+      downtimeStartedAt: "2026-09-01T23:30:00.000Z",
+    });
+    let work = (await c(`/work-orders/${incident.data.workOrderId}`)).data;
+    await c(`/work-orders/${work.id}/transition`, "POST", {
+      status: "in_progress",
+      version: work.version,
+    });
+    work = (await c(`/work-orders/${work.id}`)).data;
+    await c(
+      `/work-orders/${work.id}/checklist/${work.checklist[0].id}`,
+      "PATCH",
+      {
+        done: true,
+        version: work.version,
+      },
+    );
+    work = (await c(`/work-orders/${work.id}`)).data;
+    await c(`/work-orders/${work.id}/transition`, "POST", {
+      status: "completed",
+      version: work.version,
+      note: "Cooling restored after safe restart",
+    });
+    expect(
+      (
+        await c(`/incidents/${incident.data.id}/resolve`, "POST", {
+          resolution: "Restored and monitored",
+        })
+      ).status,
+    ).toBe(400);
+    const resolved = await c(`/incidents/${incident.data.id}/resolve`, "POST", {
+      resolution: "Restored and monitored",
+      downtimeEndedAt: "2026-09-02T01:30:00.000Z",
+      version: 1,
+    });
+    expect(resolved.status).toBe(200);
+    const report = (
+      await c("/sites/cairo/reports?from=2026-09-02&to=2026-09-02")
+    ).data;
+    expect(report.activity).toMatchObject({
+      recordedDowntimeMinutes: 90,
+      downtimeIncidents: 1,
+    });
+    expect(
+      (await c("/sites/cairo/reports?from=2026-09-03&to=2026-09-03")).data
+        .activity.recordedDowntimeMinutes,
+    ).toBe(0);
+  } finally {
+    await f.close();
+  }
+});
+
 test("cancelled corrective work can be replaced once while investigation and resolution remain traceable", async () => {
   const f = await fixture();
   try {

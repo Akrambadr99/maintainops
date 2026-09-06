@@ -49,6 +49,15 @@ export function Incidents({
                     <p>
                       {i.asset} · {i.severity}
                     </p>
+                    {i.downtime_started_at && (
+                      <p>
+                        Recorded downtime:{" "}
+                        {new Date(i.downtime_started_at).toLocaleString()}
+                        {i.downtime_ended_at
+                          ? ` to ${new Date(i.downtime_ended_at).toLocaleString()}`
+                          : " (still open)"}
+                      </p>
+                    )}
                     <p>
                       Reported by {i.reporter} · Current corrective owner:{" "}
                       {i.owner || "Unassigned"} · Work status: {i.work_status}
@@ -104,12 +113,24 @@ export function Incidents({
                           onSave={async (f) => {
                             await api(`/incidents/${i.id}/resolve`, "POST", {
                               resolution: str(f, "resolution"),
+                              downtimeEndedAt: i.downtime_started_at
+                                ? new Date(
+                                    str(f, "downtimeEndedAt"),
+                                  ).toISOString()
+                                : undefined,
                               version: i.version,
                             });
                             r.reload();
                           }}
                         >
                           <Field label="Resolution summary" name="resolution" />
+                          {i.downtime_started_at && (
+                            <Field
+                              label="Downtime ended (device local time)"
+                              name="downtimeEndedAt"
+                              type="datetime-local"
+                            />
+                          )}
                         </Form>
                       )}
                   </article>
@@ -127,6 +148,9 @@ export function Incidents({
                 title: str(f, "title"),
                 severity: str(f, "severity"),
                 dueDate: str(f, "dueDate"),
+                downtimeStartedAt: str(f, "downtimeStartedAt")
+                  ? new Date(str(f, "downtimeStartedAt")).toISOString()
+                  : undefined,
               });
               r.reload();
             }}
@@ -142,6 +166,12 @@ export function Incidents({
               label="Corrective work due date"
               name="dueDate"
               type="date"
+            />
+            <Field
+              label="Downtime started (optional, device local time)"
+              name="downtimeStartedAt"
+              type="datetime-local"
+              required={false}
             />
           </Form>
         </Panel>

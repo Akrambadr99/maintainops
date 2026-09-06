@@ -42,6 +42,7 @@ export function incidents(app: Express, db: DB) {
           title: text,
           severity: z.enum(["minor", "major", "critical"]),
           dueDate: date,
+          downtimeStartedAt: z.iso.datetime().optional(),
         })
         .parse(r.body);
       return db.transaction(() => {
@@ -56,14 +57,30 @@ export function incidents(app: Express, db: DB) {
           dueDate: b.dueDate,
           estimatedHours: 1,
         });
+        const downtimeStartedAt = b.downtimeStartedAt
+          ? new Date(b.downtimeStartedAt).toISOString()
+          : null;
+        if (downtimeStartedAt && Date.parse(downtimeStartedAt) > Date.now())
+          throw new Problem(400, "Downtime cannot start in the future");
         db.prepare(
-          "INSERT INTO incidents(id,site_id,asset_id,reported_by,title,severity,work_order_id) VALUES (?,?,?,?,?,?,?)",
-        ).run(iid, a.site_id, a.id, c.user.id, b.title, b.severity, wid);
+          "INSERT INTO incidents(id,site_id,asset_id,reported_by,title,severity,work_order_id,downtime_started_at) VALUES (?,?,?,?,?,?,?,?)",
+        ).run(
+          iid,
+          a.site_id,
+          a.id,
+          c.user.id,
+          b.title,
+          b.severity,
+          wid,
+          downtimeStartedAt,
+        );
         db.prepare("INSERT INTO incident_work_orders VALUES (?,?)").run(
           iid,
           wid,
         );
-        audit(c, a.site_id, "incident", iid, "reported");
+        audit(c, a.site_id, "incident", iid, "reported", {
+          downtimeStartedAt,
+        });
         return { id: iid, workOrderId: wid };
       })();
     }),
@@ -145,6 +162,7 @@ export function incidents(app: Express, db: DB) {
       const b = z
         .object({
           resolution: z.string().trim().min(5).max(5000),
+          downtimeEndedAt: z.iso.datetime().optional(),
           version: revision.optional(),
         })
         .parse(r.body);
@@ -163,10 +181,27 @@ export function incidents(app: Express, db: DB) {
             409,
             "Complete corrective work before resolving this incident",
           );
+        const downtimeEndedAt = b.downtimeEndedAt
+          ? new Date(b.downtimeEndedAt).toISOString()
+          : null;
+        if (i.downtime_started_at && !downtimeEndedAt)
+          throw new Problem(400, "Record when downtime ended before resolving");
+        if (
+          downtimeEndedAt &&
+          (!i.downtime_started_at ||
+            downtimeEndedAt < i.downtime_started_at ||
+            Date.parse(downtimeEndedAt) > Date.now())
+        )
+          throw new Problem(
+            400,
+            "Downtime must end after it started and cannot end in the future",
+          );
         db.prepare(
-          "UPDATE incidents SET status='resolved',resolution=?,resolved_at=CURRENT_TIMESTAMP,resolved_by=?,version=version+1 WHERE id=?",
-        ).run(b.resolution, c.user.id, i.id);
-        audit(c, i.site_id, "incident", i.id, "resolved");
+          "UPDATE incidents SET status='resolved',resolution=?,resolved_at=CURRENT_TIMESTAMP,resolved_by=?,downtime_ended_at=?,version=version+1 WHERE id=?",
+        ).run(b.resolution, c.user.id, downtimeEndedAt, i.id);
+        audit(c, i.site_id, "incident", i.id, "resolved", {
+          downtimeEndedAt,
+        });
         return { ok: true };
       })();
     }),
