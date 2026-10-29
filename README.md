@@ -1,6 +1,59 @@
+<p align="center">
+  <img src="docs/media/project-banner.svg" alt="MaintainOps — Assets, maintenance, and work execution — connected." width="100%">
+</p>
+
+<p align="center"><strong>Assets, maintenance, and work execution — connected.</strong></p>
+
+<p align="center"><a href="#overview">Overview</a> · <a href="#explore">Explore</a> · <a href="#getting-started">Getting started</a></p>
+
+<p align="center"><code>React</code> · <code>TypeScript</code> · <code>Vite</code> · <code>Express</code> · <code>SQLite</code></p>
+
+## Overview
+
+**MaintainOps** connects multi-site assets, work orders, inventory, purchasing, and operational evidence through a React frontend and a persisted SQLite-backed service.
+
+**Repository:** `maintainops` · **Application name:** MaintainOps. The application branding and code are unchanged.
+
+![MaintainOps: actual local application overview with fixture data](docs/media/overview.png)
+
+*Actual application capture using local fixture data.*
+
+## Explore
+
+- Sites, assets, and access controls
+- Work planning and execution
+- Parts, reservations, and purchasing
+- Preventive maintenance and inspections
+- Inventory evidence and transfers
+- Saved views and asset import/export
+
+## Getting started
+
+Use the project-specific instructions below. They include service configuration and persistence requirements; the frontend alone is not a substitute for those steps.
+
+### Development commands
+
+| Command | Script defined by this project |
+| --- | --- |
+| `npm run dev` | `tsx scripts/dev.ts` |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | `eslint .` |
+| `npm run test` | `vitest run` |
+| `npm run test:browser` | `playwright test` |
+| `npm run build` | `tsc --noEmit && vite build` |
+
+See the project guide below for browser installation and any service-specific setup.
+
+## Project notes
+
+Production-oriented, not certified production-ready. Read the existing deployment and recovery documentation before using it outside a local development environment.
+
+<details>
+<summary><strong>Project guide, technical details, and existing documentation</strong></summary>
+
 # MaintainOps
 
-A private, original multi-site maintenance and asset operations application. React + TypeScript, Express, and a persisted SQLite database, in one root npm package.
+A multi-site maintenance and asset operations application. React + TypeScript, Express, and a persisted SQLite database, in one root npm package.
 
 MaintainOps connects equipment, people, planned maintenance, work execution, parts, purchasing, and operational evidence. The baseline is implemented and tested; it is **production-oriented, not certified production-ready**. Deployment limitations are explicit in [capabilities](docs/capabilities.md).
 
@@ -60,3 +113,9 @@ For an optimized local build, run `npm run build`, set `APP_ORIGIN=http://localh
 - [Product expansion checkpoint](docs/product-expansion.md)
 
 This repository is a product baseline, not a Minerva submission. Commit count, code volume, and local test results do not establish platform eligibility or human acceptance. Future candidates require their own current-rule review, bounded scope, exact baseline, and independent verification.
+
+</details>
+
+---
+
+<p align="center"><a href="https://github.com/Akrambadr99?tab=repositories">Explore the portfolio</a></p>
