@@ -18,6 +18,26 @@
 
 *Actual application capture using local fixture data.*
 
+## AI code review and regression testing
+
+I have used MaintainOps to evaluate AI-generated code changes, correct bugs, and design benchmarks and regression tests around persisted workflows. The review focus is whether a fix preserves transaction safety, access boundaries, and existing user behavior.
+
+- **Bug reproduction and correction:** diagnosed login throttling that counted successful sign-ins against the shared-network failure allowance; added a regression for normal access and the rejection boundary. [Test](tests/login-limits.test.ts) · [Documented correction](docs/product-expansion.md)
+- **Failure-oriented test design:** injected an audit-write failure and checked that work-order status, stock consumption, and history roll back together; covered restart and backup recovery. [Persistence tests](tests/persistence.test.ts)
+- **Reviewing asynchronous and authorization behavior:** checked stale responses, draft preservation, session invalidation, and organization/site boundaries when assessing changes. [UI regressions](tests/ui/async-state.test.tsx) · [Authorization tests](tests/auth.test.ts)
+
+The linked tests document behavioral contracts used to design debugging tasks and review candidate fixes against observable outcomes.
+
+After following the setup instructions below, the existing verification commands are:
+
+```sh
+npm run check
+npm exec playwright -- install chromium --only-shell
+npm run test:browser
+```
+
+`check` includes type checking, linting, Vitest, and the application build. Browser tests exercise the built application against isolated database fixtures.
+
 ## Explore
 
 - Sites, assets, and access controls
