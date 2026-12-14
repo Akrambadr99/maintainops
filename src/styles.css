@@ -63,7 +63,7 @@ select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #d79b19;
+  outline: 3px solid #175c48;
   outline-offset: 3px;
 }
 label {
@@ -567,4 +567,30 @@ dialog::backdrop {
   .dialog-heading {
     align-items: flex-start;
   }
+}
+
+.table-scroll:focus-visible {
+  outline: 3px solid #164e63;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+@media (max-width: 720px) {
+  .table-scroll {
+    scrollbar-color: #386078 #e2e8f0;
+  }
+  .table-scroll[data-overflow="true"]::before {
+    content: "Scroll horizontally to see more columns";
+    display: block;
+    position: sticky;
+    left: 0;
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 0.8125rem;
+    padding: 0.5rem;
+    color: #334155;
+  }
+}
+
+.table-scroll {
+  margin-block-start: 12px;
 }

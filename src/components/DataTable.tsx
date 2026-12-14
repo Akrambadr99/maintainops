@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 export type Column<T> = {
   key: string;
   label: string;
@@ -17,6 +17,20 @@ export function DataTable<T extends { id: string }>({
   selected?: ReadonlySet<string>;
   onSelection?: (ids: Set<string>) => void;
 }) {
+  const region = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    const node = region.current;
+    if (!node) return;
+    const measure = () => setOverflow(node.scrollWidth > node.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    const table = node.querySelector("table");
+    if (table) observer.observe(table);
+    return () => observer.disconnect();
+  }, []);
   const all = rows.length > 0 && rows.every((row) => selected?.has(row.id));
   const some = rows.some((row) => selected?.has(row.id));
   const checkbox = useRef<HTMLInputElement>(null);
@@ -32,7 +46,14 @@ export function DataTable<T extends { id: string }>({
     onSelection?.(next);
   };
   return (
-    <div className="table-scroll">
+    <div
+      className="table-scroll"
+      role="region"
+      aria-label={caption + " table area"}
+      ref={region}
+      tabIndex={overflow ? 0 : undefined}
+      data-overflow={overflow}
+    >
       <table>
         <caption className="sr-only">{caption}</caption>
         <thead>

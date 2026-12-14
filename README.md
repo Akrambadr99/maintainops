@@ -1,3 +1,34 @@
+# MaintainOps
+
+Maintenance work orders with stale-result protection, retryable searches and stock tables.
+
+**React · TypeScript · Vite** · Local demonstration · Requires Express and SQLite. The stock table is under Parts & stock.
+
+![Read the inventory beyond the viewport, desktop](docs/frontend/1360.png)
+
+[Tablet capture](docs/frontend/820.png) · [Mobile capture](docs/frontend/390.png)
+
+## Read the inventory beyond the viewport
+
+Open Parts & stock. Narrow the browser until the table overflows. Tab to the table and use the right arrow. Widen the window to remove the extra tab stop.
+
+## My earlier contribution
+
+I built shared form controls and resource feedback. The asset picker prevents selection while earlier results are stale. The form retains the draft through a failed lookup. See 12f902b · b2c251a · 40050a8 in the repository history.
+
+## Interface improvements
+
+ResizeObserver watches both table and container. The region keeps column relationships intact. A narrow-screen cue and focus outline make horizontal movement discoverable, at the cost of an extra stop only on overflow.
+
+
+Changed files: src/components/DataTable.tsx, src/styles.css.
+
+## Reproduce the browser checks
+
+Use the setup instructions below and run the development server at the repository root. Install Chromium with `npx playwright install chromium`. Run `node portfolio-check.cjs http://localhost:5173` with your development origin. For the local fixture set SEED_PASSWORD in the test shell to match your own development seed. The keyboard checks cover 390, 820 and 1360 px in Chromium. They do not certify screen reader support. Portfolio changes were developed with AI assistance.
+
+---
+
 <p align="center">
   <img src="docs/media/project-banner.svg" alt="MaintainOps — Assets, maintenance, and work execution — connected." width="100%">
 </p>
