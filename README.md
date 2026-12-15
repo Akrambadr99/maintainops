@@ -25,7 +25,7 @@ Changed files: src/components/DataTable.tsx, src/styles.css.
 
 ## Reproduce the browser checks
 
-Use the setup instructions below and run the development server at the repository root. Install Chromium with `npx playwright install chromium`. Run `node portfolio-check.cjs http://localhost:5173` with your development origin. For the local fixture set SEED_PASSWORD in the test shell to match your own development seed. The keyboard checks cover 390, 820 and 1360 px in Chromium. They do not certify screen reader support. Portfolio changes were developed with AI assistance.
+Use the setup instructions below and run the development server at the repository root. Install Chromium with `npx playwright install chromium`. Run `node portfolio-check.mjs http://localhost:5173` with your development origin. For the local fixture set SEED_PASSWORD in the test shell to match your own development seed. The keyboard checks cover 390, 820 and 1360 px in Chromium. They do not certify screen reader support. Portfolio changes were developed with AI assistance.
 
 ---
 

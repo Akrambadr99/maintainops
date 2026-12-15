@@ -1,5 +1,8 @@
-const assert = require("node:assert/strict");
-module.exports = async function check(page, base, n, dir) {
+import assert from "node:assert/strict";
+import process from "node:process";
+import console from "node:console";
+import { mkdirSync } from "node:fs";
+async function check(page, base, n, dir) {
   for (const [width, height] of [
     [1360, 880],
     [820, 1080],
@@ -17,7 +20,7 @@ module.exports = async function check(page, base, n, dir) {
     await page.waitForTimeout(350);
     if (await table.evaluate((e) => e.scrollWidth > e.clientWidth)) {
       await table.focus();
-      assert(await table.evaluate((e) => e === document.activeElement));
+      assert(await table.evaluate((e) => e === globalThis.document.activeElement));
       await page.keyboard.press("ArrowRight");
       await page.waitForTimeout(350);
       assert(await table.evaluate((e) => e.scrollLeft > 0));
@@ -26,7 +29,7 @@ module.exports = async function check(page, base, n, dir) {
 
     await page.waitForTimeout(450);
     const extent = await page.evaluate(
-      () => document.documentElement.scrollWidth,
+      () => globalThis.document.documentElement.scrollWidth,
     );
     await page.screenshot({
       path: dir + "/" + n + "-" + width + ".png",
@@ -35,8 +38,8 @@ module.exports = async function check(page, base, n, dir) {
     console.log(n, width, extent);
     assert(extent <= width);
   }
-};
-const { chromium } = require("@playwright/test");
+}
+import { chromium } from "@playwright/test";
 async function run() {
   const base = process.argv[2]?.replace(/\/$/, "");
   if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(base))
@@ -52,8 +55,8 @@ async function run() {
       .getByLabel("Password", { exact: true })
       .fill(process.env.SEED_PASSWORD || "");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    require("node:fs").mkdirSync("test-results", { recursive: true });
-    await module.exports(page, base, "maintainops", "test-results");
+    mkdirSync("test-results", { recursive: true });
+    await check(page, base, "maintainops", "test-results");
   } finally {
     await browser.close();
   }
