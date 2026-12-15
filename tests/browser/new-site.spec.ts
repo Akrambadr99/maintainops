@@ -153,6 +153,9 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await page.getByRole("button", { name: "Create purchase draft" }).click();
   await expect(page.getByText("Purchase draft saved")).toBeVisible();
   await page.getByRole("button", { name: "Edit purchase draft" }).click();
+  const approval = page.getByRole("button", { name: "Submit for approval" });
+  await expect(approval).toBeDisabled();
+  await expect(page.getByLabel("Decision note")).toBeDisabled();
   const edit = page
     .getByRole("button", { name: "Save purchase changes" })
     .locator("xpath=ancestor::form");
@@ -164,6 +167,13 @@ test("empty site becomes operational through setup purchasing assignment schedul
   await expect(
     page.getByRole("button", { name: "Save purchase changes" }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Edit purchase draft" }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("cell", { name: "4", exact: true }),
+  ).toBeVisible();
+  await expect(approval).toBeEnabled();
   await page.getByLabel("Decision note").fill("Needed for commissioning");
   await page.getByRole("button", { name: "Submit for approval" }).click();
   await expect(

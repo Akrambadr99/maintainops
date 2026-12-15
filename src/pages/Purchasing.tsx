@@ -74,7 +74,10 @@ export function Purchasing({
                             onCancel={() => setEditing(null)}
                           />
                         ) : (
-                          <button type="button" onClick={() => setEditing(p.id)}>
+                          <button
+                            type="button"
+                            onClick={() => setEditing(p.id)}
+                          >
                             Edit purchase draft
                           </button>
                         ))}
@@ -169,6 +172,7 @@ export function Purchasing({
                             p.requested_by !== user.id)) && (
                           <Form
                             key={p.version}
+                            disabled={editing === p.id}
                             label={
                               p.status === "draft"
                                 ? "Submit for approval"
@@ -191,6 +195,11 @@ export function Purchasing({
                                 <option value="approved">Approve</option>
                                 <option value="rejected">Reject</option>
                               </Select>
+                            )}
+                            {editing === p.id && (
+                              <p>
+                                Save or cancel draft changes before submitting.
+                              </p>
                             )}
                             <Field label="Decision note" name="note" />
                           </Form>
